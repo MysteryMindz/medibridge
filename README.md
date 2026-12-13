@@ -4,7 +4,7 @@
 
 Track 02: Care for Patients Who Can't Read — Unscripted 2026.
 
-The foundation includes a React/TypeScript reviewer entry point, FastAPI health endpoint, SQLite persistence module and canonical schemas. Patient UI and AI integrations belong to B/C and are not implemented by this baseline.
+The implementation includes a React/TypeScript reviewer workspace, FastAPI manual draft/review/approval workflow, SQLite persistence, package enrollment/validation and idempotent patient-report APIs. Patient UI and AI integrations belong to B/C and remain pending. Start integration from [G0_HANDOFF.md](docs/G0_HANDOFF.md).
 
 ## Local development (Python 3.12, Node 24)
 
