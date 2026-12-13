@@ -30,4 +30,3 @@ class PrescriptionExtractor(Protocol):
 
 class StrategySelector(Protocol):
     async def select(self, context: SelectionContext) -> SelectionDecision: ...
-

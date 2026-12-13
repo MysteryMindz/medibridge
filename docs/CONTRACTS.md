@@ -2,7 +2,7 @@
 
 Owner A; B/C review. This is a design contract, not a generated OpenAPI schema. T01 must implement schemas and shared fixtures before dependent feature work. Generate frontend types from the backend schema; do not maintain a second hand-written clinical model.
 
-Implementation update: actual OpenAPI is in `contracts/openapi.json`; request schemas and frontend types are generated. Read `docs/G0_HANDOFF.md` for implemented response shapes and explicit gaps. Teach-back, timeline and changes routes below remain proposed until their tasks integrate. Manual draft entry, approval, enrollment, validation, reports and caregiver reports are implemented on Developer A's branch.
+Implementation update (14 December): actual OpenAPI is in contracts/openapi.json with generated frontend types and provider-port schemas. docs/G0_HANDOFF.md documents implemented APIs. Source upload/extraction seam, tasks/attempts, reviewed audio, help, timeline and change routes are now implemented alongside the manual workflow. Real provider adapters and patient UI remain B/C integration work.
 
 ## Entities and authority
 

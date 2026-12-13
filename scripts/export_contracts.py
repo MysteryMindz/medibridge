@@ -14,4 +14,3 @@ from app.core.review_models import TaskInput,AttemptInput,VariantInput,HelpInput
 (ROOT/"contracts/openapi.json").write_text(json.dumps(create_app().openapi(),indent=2)+"\n",encoding="utf-8")
 for model in (DraftInput,DraftPatch,Approval,Enrollment,Validation,ReportInput,ExtractionResult,SelectionContext,SelectionDecision,TaskInput,AttemptInput,VariantInput,HelpInput):
     (ROOT/f"contracts/{model.__name__}.schema.json").write_text(json.dumps(model.model_json_schema(),indent=2)+"\n",encoding="utf-8")
-

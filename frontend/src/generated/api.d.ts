@@ -670,6 +670,8 @@ export interface components {
             audio_status: string;
             /** Audio Asset Ids */
             audio_asset_ids: string[];
+            /** Explanation Variants */
+            explanation_variants: components["schemas"]["VariantReference"][];
         };
         /** PatientPlanView */
         PatientPlanView: {
@@ -911,6 +913,15 @@ export interface components {
             audio_asset_id: string;
             /** Confirmed */
             confirmed: boolean;
+        };
+        /** VariantReference */
+        VariantReference: {
+            /** Variant Id */
+            variant_id: string;
+            /** Dimension */
+            dimension: string;
+            /** Audio Asset Id */
+            audio_asset_id: string;
         };
     };
     responses: never;

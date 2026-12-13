@@ -121,3 +121,8 @@ Presentation: preserve official template/branding/order, replace planned claims 
 No new feature enters the active backlog unless it has an owner, acceptance check, dependency, effort estimate and clear demo/user value. A records accepted changes here in a short dated entry; affected owners approve contract changes. Safety defects outrank polish. If ahead, strengthen evaluation and recovery before adding a chatbot.
 
 Initial v3 decisions: three developers only; SQLite single-instance default; manual vertical slice first; constructive show-me and approved-change re-teaching prioritized; evidence timeline added; broad voice/chat/camera features deferred; no claimed results or guaranteed novelty.
+
+
+### 14 December implementation sequencing update
+
+The user confirmed pre-event coding permission and requested maximum independent A progress while B/C have not started. A advanced server-side source handling, task/attempt authority, plan diffs and evidence endpoints after the manual backend passed, so B/C can integrate against stable contracts. This does not advance the full G1/G2 product gate: patient UX, provider adapters and reviewed Tamil assets are still pending. No deferred chat, camera-identification or reminder features were added. Reviewed explanation selection remains replaceable through an injected port. Reviewer styling uses scoped CSS; B can propose Tailwind setup through A if needed.

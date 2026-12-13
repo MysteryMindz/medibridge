@@ -249,4 +249,3 @@ def resolve_help(help_id: str, body: ResolveHelp, request: Request, who=Depends(
         db.execute("UPDATE help_requests SET resolved=? WHERE id=?",(now(request).isoformat(),help_id))
         event(db,who,"HELP_RESOLVED",help_id,now(request))
         return result(request,{"resolved":True})
-

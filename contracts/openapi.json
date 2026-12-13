@@ -2044,6 +2044,13 @@
             },
             "type": "array",
             "title": "Audio Asset Ids"
+          },
+          "explanation_variants": {
+            "items": {
+              "$ref": "#/components/schemas/VariantReference"
+            },
+            "type": "array",
+            "title": "Explanation Variants"
           }
         },
         "additionalProperties": false,
@@ -2056,7 +2063,8 @@
           "food_instruction",
           "occurrences",
           "audio_status",
-          "audio_asset_ids"
+          "audio_asset_ids",
+          "explanation_variants"
         ],
         "title": "PatientItem"
       },
@@ -2737,6 +2745,30 @@
           "confirmed"
         ],
         "title": "VariantInput"
+      },
+      "VariantReference": {
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "title": "Variant Id"
+          },
+          "dimension": {
+            "type": "string",
+            "title": "Dimension"
+          },
+          "audio_asset_id": {
+            "type": "string",
+            "title": "Audio Asset Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "variant_id",
+          "dimension",
+          "audio_asset_id"
+        ],
+        "title": "VariantReference"
       }
     }
   }

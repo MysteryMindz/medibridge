@@ -31,4 +31,3 @@ finally:
             try: process.wait(timeout=5)
             except subprocess.TimeoutExpired: process.kill()
 sys.exit(exit_code)
-

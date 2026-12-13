@@ -110,4 +110,3 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             db.execute("INSERT INTO help_requests VALUES(?,?,?,?,?,NULL)",(identifier,who["patient_id"],task["version"],pack(help_data),now(request).isoformat()))
             event(db,who,"HELP_REQUESTED",identifier,now(request))
         return result(request,data)
-

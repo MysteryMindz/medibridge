@@ -114,6 +114,9 @@ def test_selector_whitelist_fallback_and_retry_limit(client):
     p,_,_=prepared(client)
     asset=variant(client,p["version_id"])
     assert call(client,"GET",f"/assets/{asset}","patient").status_code==200
+    manifest=call(client,"GET","/patient/plan","patient").json()["data"]["items"][0]
+    assert manifest["audio_status"]=="partial"
+    assert manifest["explanation_variants"][0]["variant_id"]=="quantity-first"
     t=task(client,p["version_id"])
     out=call(client,"POST","/teachback/attempts","patient",{"task_id":t["task_id"],"quantity":2}).json()["data"]
     assert out["variant_id"]=="quantity-first" and out["provider_fallback"] is True and out["policy_mode"]=="rules"

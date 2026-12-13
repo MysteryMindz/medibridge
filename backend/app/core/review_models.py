@@ -42,4 +42,3 @@ class HelpInput(Model):
 class ResolveHelp(Model):
     confirmed: bool
     note: str = Field(min_length=1, max_length=500)
-

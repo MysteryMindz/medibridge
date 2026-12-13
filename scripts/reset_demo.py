@@ -19,4 +19,3 @@ if source.exists():
     print("Previous fictional database archived:",target.name)
 else:
     print("No database exists. Start the app to create one.")
-

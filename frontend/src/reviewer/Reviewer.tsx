@@ -125,4 +125,3 @@ export function Reviewer() {
     <footer>Prototype scope: fixed oral-solid regimens · patient events are self-reports · B/C patient and provider integrations remain pending.</footer>
   </main>;
 }
-

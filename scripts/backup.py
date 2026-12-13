@@ -13,4 +13,3 @@ if backup.exists(): raise SystemExit("Backup already exists; no overwrite.")
 with sqlite3.connect(source) as src, sqlite3.connect(backup) as dst:
     src.backup(dst)
 print("Backup created:",backup.name)
-

@@ -2,4 +2,3 @@
 @media(max-width:900px){.reviewer{padding:20px}.reviewer .hero{grid-template-columns:1fr;gap:20px}.reviewer .columns{grid-template-columns:1fr}.reviewer .saved-label{margin-left:0}.reviewer nav{flex-wrap:wrap}.reviewer nav span{margin-left:0}.reviewer .mode{display:none}.reviewer .label-area{flex-wrap:wrap}}
 @media(max-width:450px){.reviewer{padding:14px}.reviewer section{padding:16px}.reviewer .field-grid{grid-template-columns:1fr}.reviewer .topbar{font-size:12px}.reviewer .toolbar{display:block}.reviewer .toolbar>*{margin:8px 0}}
 @media print{body *{visibility:hidden}.reviewer .print-label,.reviewer .print-label *{visibility:visible}.reviewer .print-label{position:absolute;left:0;top:0;border:0;width:60mm}.reviewer .print-label img{width:50mm;height:50mm}}
-

@@ -25,6 +25,12 @@ class PlanView(DraftInput):
     content_hash: str
 
 
+class VariantReference(Model):
+    variant_id: str
+    dimension: str
+    audio_asset_id: str
+
+
 class PatientItem(Model):
     item_id: str
     symbol: str
@@ -34,6 +40,7 @@ class PatientItem(Model):
     occurrences: list[str]
     audio_status: str
     audio_asset_ids: list[str]
+    explanation_variants: list[VariantReference]
 
 
 class PatientPlanView(Model):
@@ -94,4 +101,3 @@ class AttemptView(Model):
     policy_mode: str
     provider_fallback: bool
     observed_at: str
-

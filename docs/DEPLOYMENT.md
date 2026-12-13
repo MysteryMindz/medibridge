@@ -38,4 +38,3 @@ To reset: stop the app, then run python scripts/reset_demo.py --confirm-offline.
 ## Deferred deployment work
 
 Actual host selection, TLS/reverse-proxy configuration, physical phone verification, meaningful rate limiting and production authentication/retention controls remain unverified. They are not prerequisites for the loopback fictional demo; do not claim production readiness.
-

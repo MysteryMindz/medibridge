@@ -4,7 +4,7 @@
 
 Track 02: Care for Patients Who Can't Read — Unscripted 2026.
 
-The implementation includes a React/TypeScript reviewer workspace, FastAPI manual draft/review/approval workflow, SQLite persistence, package enrollment/validation and idempotent patient-report APIs. Patient UI and AI integrations belong to B/C and remain pending. Start integration from [G0_HANDOFF.md](docs/G0_HANDOFF.md).
+The implementation includes the reviewer workspace, source handling, reviewed/versioned plans, enrolled QR packages, atomic reports, task/attempt authority, approved-audio registry, help and audit APIs. Patient UI and real AI adapters belong to B/C and remain pending. Start integration from [G0_HANDOFF.md](docs/G0_HANDOFF.md). See [A verification](docs/A_VERIFICATION.md) and [local deployment](docs/DEPLOYMENT.md).
 
 ## Local development (Python 3.12, Node 24)
 
