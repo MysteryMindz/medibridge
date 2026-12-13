@@ -12,7 +12,7 @@ class Item(Model):
     item_id: str = Field(min_length=1, max_length=80)
     medicine: str | None = None
     form: str | None = None
-    quantity: int | None = Field(default=None, ge=1, le=12)
+    quantity: int | None = Field(default=None, ge=1, le=12, strict=True)
     unit: str | None = None
     times: list[str] = Field(default_factory=list)
     start_date: date | None = None

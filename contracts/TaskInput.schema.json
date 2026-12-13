@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "version_id": {
+      "title": "Version Id",
+      "type": "string"
+    },
+    "item_id": {
+      "title": "Item Id",
+      "type": "string"
+    },
+    "dimension": {
+      "enum": [
+        "package",
+        "quantity",
+        "time"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "language": {
+      "const": "ta",
+      "default": "ta",
+      "title": "Language",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_id",
+    "item_id",
+    "dimension"
+  ],
+  "title": "TaskInput",
+  "type": "object"
+}

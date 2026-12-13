@@ -1,0 +1,29 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "variant_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Variant Id"
+    },
+    "mode": {
+      "default": "rules",
+      "enum": [
+        "rules",
+        "base",
+        "tuned"
+      ],
+      "title": "Mode",
+      "type": "string"
+    }
+  },
+  "title": "SelectionDecision",
+  "type": "object"
+}

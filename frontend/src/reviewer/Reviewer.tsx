@@ -1,32 +1,128 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../app/api';
 import fixture from '../../../contracts/fixtures/complete-draft.json';
-import './reviewer.css';
 import type { components } from '../generated/api';
+import './reviewer.css';
 
-type Draft = components['schemas']['DraftInput'] & {id: string; revision: number; approved: boolean};
-type Plan = components['schemas']['DraftInput'] & {version_id: string};
+type Input = components['schemas']['DraftInput'];
+type Item = components['schemas']['Item'];
+type Draft = components['schemas']['DraftView'];
+type Plan = components['schemas']['PlanView'];
+type Audit = {id:number; kind:string; ref:string; at:string; actor:string};
+type Binding = {id:string;version:string;item:string;revoked:number};
+type Help = {id:string;reason:string;item_id:string|null;at:string;resolved:string|null};
+type Delta = {item_id:string;dimensions:string[];kind:string};
+type Tag = {binding_id:string;token:string;qr_svg:string};
+const empty:Input = {patient_id:'demo-patient',source_reference:'',items:[],unresolved_flags:[]};
+const symbolNames = {circle:'Circle',triangle:'Triangle',square:'Square'};
+const symbolGlyphs = {circle:'●',triangle:'▲',square:'■'};
 
 export function Reviewer() {
   const [token,setToken]=useState('');
-  const [source,setSource]=useState(JSON.stringify(fixture,null,2));
+  const [connected,setConnected]=useState(false);
+  const [input,setInput]=useState<Input>(empty);
   const [draft,setDraft]=useState<Draft|null>(null);
+  const [drafts,setDrafts]=useState<Draft[]>([]);
   const [plan,setPlan]=useState<Plan|null>(null);
-  const [previous,setPrevious]=useState('');
+  const [audit,setAudit]=useState<Audit[]>([]);
+  const [bindings,setBindings]=useState<Binding[]>([]);
+  const [help,setHelp]=useState<Help[]>([]);
+  const [changes,setChanges]=useState<Delta[]>([]);
+  const [preview,setPreview]=useState('');
   const [confirmed,setConfirmed]=useState(false);
-  const [status,setStatus]=useState('Create a fictional draft to begin.');
-  const [tag,setTag]=useState('');
-  const [busy,setBusy]=useState(false);
   const [dirty,setDirty]=useState(false);
-  async function run(action:()=>Promise<void>) {setBusy(true); try {await action();} catch(e) {setStatus(e instanceof Error ? e.message : 'Request failed');} finally {setBusy(false);}}
-  return <main className="reviewer"><header><span className="eyebrow">MEDIBRIDGE / REVIEWER</span><h1>Clarity starts<br/>with a verified plan.</h1><p>Fictional demonstration · manual entry · professional role simulated</p></header>
-    <section className="access"><label>Reviewer session credential<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="From your local session file"/></label><p>Credentials stay in this tab’s memory. Never paste them into chat or commit them.</p></section>
-    <div className="columns"><section><h2>01 / Source and corrections</h2><p>Edit the fictional source fields below. Unknown values must remain null until clarified.</p><label>Draft fields<textarea spellCheck={false} value={source} onChange={e=>{setSource(e.target.value);setConfirmed(false);setDirty(true);}}/></label>
-    <button disabled={busy||!token} onClick={()=>run(async()=>{const d=await api<Draft>('/drafts',token,'POST',JSON.parse(source));setDraft(d);setDirty(false);setPlan(null);setTag('');setConfirmed(false);setStatus('Draft created. Review every field before approval.');})}>Create draft</button>
-    <button disabled={busy||!draft||draft.approved} onClick={()=>run(async()=>{const d=await api<Draft>(`/drafts/${draft!.id}`,token,'PATCH',{...JSON.parse(source),expected_revision:draft!.revision});setDraft(d);setDirty(false);setConfirmed(false);setStatus('Corrections saved. Approval still required.');})}>Save corrections</button></section>
-    <section><h2>02 / Explicit approval</h2><p>The server blocks missing instructions, unsupported regimens and stale revisions.</p><label>Current version being replaced (blank for first plan)<input value={previous} onChange={e=>setPrevious(e.target.value)}/></label><label className="check"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I reviewed the saved draft against its source and resolved all required instructions.</label>
-    <button disabled={busy||!draft||draft.approved||!confirmed||dirty} onClick={()=>run(async()=>{const p=await api<Plan>(`/drafts/${draft!.id}/approve`,token,'POST',{expected_revision:draft!.revision,expected_current_version:previous||null,confirmed});setPlan(p);setDraft({...draft!,approved:true});setStatus('Plan approved. Enroll each physical package before patient reporting.');})}>Approve saved draft</button>{dirty&&<p>Save corrections before approving.</p>}
-    {draft&&<p>Draft revision {draft.revision} · {draft.approved?'approved':'awaiting review'}</p>}
-    {plan&&<><h3>Active approved version</h3><code>{plan.version_id}</code><h2>03 / Package enrollment</h2>{plan.items.map(item=><button key={item.item_id} disabled={busy} onClick={()=>run(async()=>{const binding=await api<{token:string}>('/packages/enroll',token,'POST',{version_id:plan.version_id,item_id:item.item_id});setTag(binding.token);setStatus('Association created. This tag does not authenticate contents or prove ingestion.');})}>Enroll {item.medicine}</button>)}</>}
-    {tag&&<label>Package token (encode this opaque value into the package QR)<textarea readOnly value={tag} rows={3}/></label>}</section></div><aside role="status" aria-live="polite">{busy?'Working…':status}</aside><footer>Patient experience and reviewed audio are separate integration milestones.</footer></main>;
+  const [busy,setBusy]=useState(false);
+  const [status,setStatus]=useState('Connect with your local reviewer credential.');
+  const [error,setError]=useState(false);
+  const [tag,setTag]=useState<Tag|null>(null);
+  const [tagSymbol,setTagSymbol]=useState<keyof typeof symbolNames>('circle');
+  const [tab,setTab]=useState<'review'|'history'>('review');
+
+  useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview);},[preview]);
+  function notice(message:string,isError=false){setStatus(message);setError(isError);}
+  async function run(action:()=>Promise<void>){setBusy(true);setError(false);try{await action();}catch(e){notice(e instanceof Error?e.message:'Request failed',true);}finally{setBusy(false);}}
+  function change(next:Input){setInput(next);setDirty(true);setConfirmed(false);}
+  function updateItem(index:number,patch:Partial<Item>){change({...input,items:input.items.map((item,i)=>i===index?{...item,...patch}:item)});}
+  async function showSource(reference:string){
+    setPreview('');
+    if(!reference.startsWith('asset:')) return;
+    const response=await fetch('/api/v1/assets/'+reference.slice(6),{headers:{Authorization:'Bearer '+token}});
+    if(!response.ok) throw new Error('Source image unavailable');
+    setPreview(URL.createObjectURL(await response.blob()));
+  }
+  async function loadDraft(d:Draft){
+    setDraft(d);setInput({patient_id:d.patient_id,source_reference:d.source_reference,items:d.items,unresolved_flags:d.unresolved_flags??[]});setDirty(false);setConfirmed(false);setTag(null);
+    await showSource(d.source_reference);
+    notice(d.approved?'Approved snapshot loaded. Create a new draft to make changes.':'Saved draft loaded for review.');
+  }
+  async function refresh(){
+    const results=await Promise.allSettled([
+      api<{drafts:Draft[]}>('/reviewer/drafts',token),
+      api<Plan>('/reviewer/plan',token),
+      api<{events:Audit[]}>('/reviewer/timeline',token),
+      api<{bindings:Binding[]}>('/packages',token),
+      api<{requests:Help[]}>('/reviewer/help',token)
+    ]);
+    if(results[0].status==='fulfilled') setDrafts(results[0].value.drafts);
+    if(results[1].status==='fulfilled'){
+      setPlan(results[1].value);
+      const diff=await api<{changes:Delta[]}>('/plans/'+results[1].value.version_id+'/changes',token);
+      setChanges(diff.changes);
+    }else {setPlan(null);setChanges([]);}
+    if(results[2].status==='fulfilled') setAudit(results[2].value.events);
+    if(results[3].status==='fulfilled') setBindings(results[3].value.bindings);
+    if(results[4].status==='fulfilled') setHelp(results[4].value.requests);
+  }
+  async function connect(){
+    const session=await api<{role:string;patient_id:string}>('/session',token);
+    if(session.role!=='reviewer') throw new Error('A reviewer credential is required.');
+    setConnected(true);setInput({...empty,patient_id:session.patient_id});await refresh();notice('Connected. Upload a fictional source or load the example.');
+  }
+  // API inputs are rebuilt explicitly: response-only metadata must never be sent back.
+  function cleanInput():Input{return {patient_id:input.patient_id,source_reference:input.source_reference,items:input.items,unresolved_flags:(input.unresolved_flags??[]).map(x=>x.trim()).filter(Boolean)};}
+
+  return <main className="reviewer">
+    <header className="topbar"><div className="brandmark" aria-hidden="true">✚</div><span>MEDIBRIDGE <small>REVIEWER WORKSPACE</small></span><span className="mode">Fictional demonstration</span></header>
+    <div className="hero"><div><p className="eyebrow">UNDERSTANDING STARTS HERE</p><h1>A clear plan.<br/>A considered review.</h1><p>Verify the source, resolve uncertainty and enroll the intended package.</p></div><div className="session-card"><label>Reviewer credential<input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setConnected(false);setDraft(null);setPlan(null);setDrafts([]);setTag(null);setPreview('');setAudit([]);setBindings([]);setHelp([]);setChanges([]);setInput(empty);}} placeholder="From .local/sessions.json"/></label><button disabled={busy||!token} onClick={()=>run(connect)}>{connected?'Refresh session':'Connect workspace'}</button><small>Credentials stay in this tab’s memory. Reviewer role is simulated for the demo.</small></div></div>
+    <nav aria-label="Reviewer sections"><button className={tab==='review'?'selected':'quiet'} onClick={()=>setTab('review')}>Review & enrollment</button><button className={tab==='history'?'selected':'quiet'} onClick={()=>{setTab('history');if(connected)void run(refresh);}}>Evidence & help</button><span>{plan?'An approved version is active':'No active version loaded'}</span></nav>
+    {connected&&tab==='review'&&<>
+      <div className="toolbar"><label className="upload">Upload fictional prescription<input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(!file)return;void run(async()=>{if(file.size>8*1024*1024)throw new Error('Choose an image smaller than 8 MB.');const response=await fetch('/api/v1/assets',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file});const body=await response.json();if(!response.ok)throw new Error(body.code);const d=await api<Draft>('/drafts/from-source',token,'POST',{source_id:body.data.asset_id});await loadDraft(d);await refresh();notice('Source uploaded. Unknown fields remain blank until reviewed.');});}}/></label>
+      <button className="quiet" disabled={busy} onClick={()=>{setInput({...fixture,patient_id:input.patient_id} as Input);setDraft(null);setDirty(true);setConfirmed(false);setTag(null);setPreview('');notice('Fictional example loaded. Save it before approval.');}}>Load fictional example</button>
+      <label className="saved-label">Saved drafts<select value={draft?.id??''} onChange={e=>{const d=drafts.find(x=>x.id===e.target.value);if(d)void run(()=>loadDraft(d));}}><option value="">Select a saved draft{dirty?' (discards edits)':''}</option>{drafts.map(d=><option key={d.id} value={d.id}>{d.approved?'Approved':'Draft'} · {d.id.slice(0,8)} · revision {d.revision}</option>)}</select></label></div>
+      <div className="columns"><section className="source-panel"><div className="section-heading"><span className="step">01</span><h2>Original source</h2></div>{preview?<img className="source-image" src={preview} alt="Uploaded fictional prescription source"/>:<div className="source-empty"><span aria-hidden="true">▤</span><p>Upload a source image for side-by-side review.<br/>The fictional example can be entered manually.</p></div>}
+      <label>Source reference<textarea rows={3} value={input.source_reference} onChange={e=>change({...input,source_reference:e.target.value})}/></label>
+      {draft&&input.source_reference.startsWith('asset:')&&<button className="quiet" disabled={busy||dirty||draft.approved} onClick={()=>run(async()=>{const d=await api<Draft>('/drafts/'+draft.id+'/extract',token,'POST',{expected_revision:draft.revision});await loadDraft(d);await refresh();notice('Extraction produced a draft. Review is still required.');})}>Request draft extraction</button>}
+      <p className="hint">Extraction is unavailable until C connects the provider. Manual review remains usable.</p></section>
+      <section className="fields-panel"><div className="section-heading"><span className="step">02</span><h2>Reviewed instructions</h2><span className="badge">{draft?.approved?'Approved snapshot':dirty?'Unsaved':'Draft'}</span></div>
+      {input.items.map((item,index)=><fieldset key={item.item_id}><legend>Medicine {index+1} <span className={'symbol '+item.symbol}>{symbolGlyphs[item.symbol??'circle']}</span></legend>
+        <div className="field-grid"><label>Medicine identity<input value={item.medicine??''} onChange={e=>updateItem(index,{medicine:e.target.value||null})}/></label><label>Package symbol<select value={item.symbol??'circle'} onChange={e=>updateItem(index,{symbol:e.target.value as Item['symbol']})}>{Object.entries(symbolNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Form<select value={item.form??''} onChange={e=>updateItem(index,{form:e.target.value||null})}><option value="">Unknown</option><option value="tablet">Tablet</option><option value="capsule">Capsule</option></select></label>
+        <label>Quantity<input type="number" min={1} max={12} step={1} value={item.quantity??''} onChange={e=>updateItem(index,{quantity:e.target.value===''?null:Number(e.target.value)})}/></label>
+        <label>Quantity unit<select value={item.unit??''} onChange={e=>updateItem(index,{unit:e.target.value||null})}><option value="">Unknown</option><option value="tablet">Tablet</option><option value="capsule">Capsule</option></select></label>
+        <label>Times (HH:MM, comma separated)<input value={(item.times??[]).join(', ')} onChange={e=>updateItem(index,{times:e.target.value ? e.target.value.split(',').map(x=>x.trim()) : []})} placeholder="Unknown until clarified"/></label>
+        <label>Start date<input type="date" value={item.start_date??''} onChange={e=>updateItem(index,{start_date:e.target.value||null})}/></label>
+        <label>End date<input type="date" value={item.end_date??''} onChange={e=>updateItem(index,{end_date:e.target.value||null})}/></label>
+        <label>Food instruction<select value={item.food_instruction??''} onChange={e=>updateItem(index,{food_instruction:(e.target.value||null) as Item['food_instruction']})}><option value="">Unknown</option><option value="before">Before food</option><option value="after">After food</option><option value="with">With food</option><option value="not_applicable">Explicitly not applicable</option></select></label>
+        <label>Source evidence / clarification<input value={item.evidence??''} onChange={e=>updateItem(index,{evidence:e.target.value})}/></label></div>
+        {input.items.length>1&&<button className="text-button" onClick={()=>change({...input,items:input.items.filter((_,i)=>i!==index)})}>Remove this item</button>}
+      </fieldset>)}
+      <button className="quiet" disabled={input.items.length>=10} onClick={()=>change({...input,items:[...input.items,{item_id:'item-'+crypto.randomUUID(),medicine:null,form:null,quantity:null,unit:null,times:[],start_date:null,end_date:null,food_instruction:null,symbol:'circle',evidence:''}]})}>Add medicine</button>
+      <label>Unresolved issues (one per line)<textarea rows={2} value={(input.unresolved_flags??[]).join('\n')} onChange={e=>change({...input,unresolved_flags:e.target.value.split('\n')})}/></label>
+      <button disabled={busy||!input.items.length||!input.source_reference.trim()} onClick={()=>run(async()=>{const body=cleanInput();const d=await api<Draft>(draft&&!draft.approved?'/drafts/'+draft.id:'/drafts',token,draft&&!draft.approved?'PATCH':'POST',draft&&!draft.approved?{...body,expected_revision:draft.revision}:body);await loadDraft(d);await refresh();notice('Draft saved. Review every field before approving.');})}>{draft?.approved?'Save as new draft':'Save draft'}</button>
+      <div className="approval"><label className="check"><input type="checkbox" checked={confirmed} disabled={dirty||!draft||draft.approved} onChange={e=>setConfirmed(e.target.checked)}/>I checked the saved instructions against the source and resolved all uncertainty.</label><p>Approval replaces the active version. Existing package bindings must be re-enrolled.</p>
+      <button disabled={busy||!draft||draft.approved||!confirmed||dirty} onClick={()=>run(async()=>{const p=await api<Plan>('/drafts/'+draft!.id+'/approve',token,'POST',{expected_revision:draft!.revision,expected_current_version:plan?.version_id??null,confirmed});setPlan(p);setDraft({...draft!,approved:true});setTag(null);await refresh();notice('Plan approved. Enroll its packages before patient reporting.');})}>Approve saved instructions</button>
+      {dirty&&<small>Save changes before approval.</small>}</div></section></div>
+      {plan&&<section className="enrollment"><div className="section-heading"><span className="step">03</span><h2>Active plan & package enrollment</h2></div><p>Approved {new Date(plan.approved_at).toLocaleString()} · <code>{plan.version_id}</code></p>
+      {changes.length>0&&<div className="change-note"><strong>Changed instructions need re-teaching</strong>{changes.map(c=><p key={c.item_id}>{c.item_id}: {c.kind} · {c.dimensions.join(', ')}</p>)}</div>}
+      <div className="package-grid">{plan.items.map(item=><article key={item.item_id}><span className={'symbol large '+item.symbol}>{symbolGlyphs[item.symbol??'circle']}</span><h3>{item.medicine}</h3><p>{item.quantity} {item.unit} · {(item.times??[]).join(', ')}</p><button disabled={busy} onClick={()=>run(async()=>{const t=await api<Tag>('/packages/enroll',token,'POST',{version_id:plan.version_id,item_id:item.item_id});setTag(t);setTagSymbol(item.symbol??'circle');await refresh();notice('Package association enrolled. Attach the generated label to the reviewed package.');})}>Generate package label</button></article>)}</div>
+      {tag&&<div className="label-area"><div className="print-label"><span className={'symbol large '+tagSymbol} aria-label={symbolNames[tagSymbol]}>{symbolGlyphs[tagSymbol]}</span><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tag.qr_svg)} alt="Opaque package association QR code"/></div><div><h3>Ready to attach</h3><p>The label contains a package-association token. It does not authenticate medicine contents.</p><button onClick={()=>window.print()}>Print wordless label</button><a download="package-label.svg" href={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tag.qr_svg)}>Download QR</a></div></div>}
+      {bindings.length>0&&<details><summary>Manage package associations</summary>{bindings.map(b=><div className="binding" key={b.id}><span>{b.item} · {b.version===plan.version_id?'active version':'old version'} · {b.revoked?'revoked':'enrolled'}</span><button className="quiet" disabled={busy||!!b.revoked} onClick={()=>run(async()=>{await api('/packages/'+b.id+'/revoke',token,'POST',{reason:'Reviewer requested revocation'});await refresh();notice('Package association revoked.');})}>Revoke</button></div>)}</details>}</section>}
+    </>}
+    {connected&&tab==='history'&&<div className="columns history"><section><h2>Help requests</h2><p>These are recorded requests. No external message is sent automatically.</p>{help.length===0?<p className="empty">No recorded help requests.</p>:help.map(h=><article className="help-card" key={h.id}><strong>{h.reason.replaceAll('_',' ')}</strong><p>{h.item_id??'Plan'} · {new Date(h.at).toLocaleString()}</p><button disabled={busy||!!h.resolved} onClick={()=>run(async()=>{await api('/help/'+h.id+'/resolve',token,'POST',{confirmed:true,note:'Reviewer marked help handled in demo'});await refresh();notice('Help request marked handled.');})}>{h.resolved?'Handled':'Mark handled'}</button></article>)}</section>
+    <section><h2>Recorded evidence</h2><p>Source actions, approvals, observed answers and rejected operations.</p><ol className="timeline">{audit.map(a=><li key={a.id}><strong>{a.kind.replaceAll('_',' ')}</strong><time>{new Date(a.at).toLocaleString()}</time><small>{a.actor} · {a.ref}</small></li>)}</ol>{audit.length===0&&<p className="empty">No events recorded yet.</p>}</section></div>}
+    {!connected&&<section className="welcome"><h2>Every instruction starts as a draft.</h2><p>Connect your reviewer session to upload a source, inspect fields and approve a version. Only fictional data belongs in this prototype.</p></section>}
+    <aside className={error?'error':''} role="status" aria-live="polite">{busy?'Working…':status}</aside>
+    <footer>Prototype scope: fixed oral-solid regimens · patient events are self-reports · B/C patient and provider integrations remain pending.</footer>
+  </main>;
 }
+

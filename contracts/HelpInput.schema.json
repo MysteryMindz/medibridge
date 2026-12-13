@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "version_id": {
+      "title": "Version Id",
+      "type": "string"
+    },
+    "item_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Item Id"
+    },
+    "reason": {
+      "enum": [
+        "comprehension",
+        "audio",
+        "scanner",
+        "plan_changed",
+        "other"
+      ],
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_id",
+    "reason"
+  ],
+  "title": "HelpInput",
+  "type": "object"
+}

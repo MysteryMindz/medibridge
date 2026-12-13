@@ -3,9 +3,9 @@ import hashlib
 import json
 import re
 import secrets
-from datetime import datetime, timezone, timedelta
-from pathlib import Path
+from datetime import timedelta
 from fastapi import APIRouter, Depends, Header, Request
+from ..core.responses import Reply, DraftView, PlanView, PatientPlanView, BindingView, ValidationView, ReportView
 from ..core.models import DraftInput, DraftPatch, Approval, Enrollment, Validation, ReportInput, Revoke, Envelope
 
 
@@ -23,6 +23,7 @@ def identity(request: Request, authorization: str = Header(default='')):
     sessions = request.app.state.sessions
     if not authorization.startswith('Bearer ') or token not in sessions:
         raise Failure('AUTH_REQUIRED', 401)
+    request.state.identity = sessions[token]
     return sessions[token]
 
 
@@ -42,7 +43,7 @@ def now(request):
 
 
 def event(db, who, kind, ref, at):
-    db.execute('INSERT INTO events(patient,kind,ref,at) VALUES(?,?,?,?)', (who['patient_id'], kind, ref, at.isoformat()))
+    db.execute('INSERT INTO events(patient,kind,ref,at,actor) VALUES(?,?,?,?,?)', (who['patient_id'], kind, ref, at.isoformat(), who['actor']))
 
 
 def current(db, who, version=None):
@@ -78,11 +79,14 @@ def occurrence(item, occurrence_id):
 def validate_draft(data):
     missing = list(data['unresolved_flags'])
     ids = set()
+    symbols = set()
     for item in data['items']:
         name = item['item_id']
         if name in ids:
             missing.append('duplicate_item_id')
         ids.add(name)
+        if item["symbol"] in symbols: missing.append("duplicate_package_symbol")
+        symbols.add(item["symbol"])
         for field in ('medicine','form','quantity','unit','times','start_date','end_date','food_instruction','evidence'):
             if not item[field] or (isinstance(item[field], str) and not item[field].strip()):
                 missing.append(f'{name}.{field}')
@@ -108,19 +112,21 @@ def result(request, data):
     return {'request_id': request.state.request_id, 'data': data}
 
 
-@router.post('/drafts', response_model=Envelope)
+@router.post('/drafts', response_model=Reply[DraftView])
 def create_draft(body: DraftInput, request: Request, who=Depends(identity)):
     require(who, 'reviewer')
     if body.patient_id != who['patient_id']:
         raise Failure('FORBIDDEN', 403)
     identifier = secrets.token_urlsafe(18)
     with request.app.state.database.transaction() as db:
+        if body.source_reference.startswith('asset:'):
+            scoped(db.execute('SELECT * FROM assets WHERE id=?',(body.source_reference[6:],)).fetchone(),who)
         db.execute('INSERT INTO drafts(id,patient,revision,data) VALUES(?,?,1,?)', (identifier, body.patient_id, body.model_dump_json()))
         event(db, who, 'DRAFT_CREATED', identifier, now(request))
     return result(request, {'id': identifier, 'revision': 1, 'approved': False, **body.model_dump(mode='json')})
 
 
-@router.get('/drafts/{draft_id}', response_model=Envelope)
+@router.get('/drafts/{draft_id}', response_model=Reply[DraftView])
 def get_draft(draft_id: str, request: Request, who=Depends(identity)):
     require(who, 'reviewer')
     with request.app.state.database.transaction() as db:
@@ -128,7 +134,7 @@ def get_draft(draft_id: str, request: Request, who=Depends(identity)):
         return result(request, {'id':draft_id,'revision':row['revision'],'approved':bool(row['approved']),**json.loads(row['data'])})
 
 
-@router.patch('/drafts/{draft_id}', response_model=Envelope)
+@router.patch('/drafts/{draft_id}', response_model=Reply[DraftView])
 def patch_draft(draft_id: str, body: DraftPatch, request: Request, who=Depends(identity)):
     require(who, 'reviewer')
     with request.app.state.database.transaction() as db:
@@ -138,12 +144,14 @@ def patch_draft(draft_id: str, body: DraftPatch, request: Request, who=Depends(i
         if row['approved'] or row['revision'] != body.expected_revision:
             raise Failure('VERSION_CONFLICT')
         data = body.model_dump(mode='json', exclude={'expected_revision'})
+        if data['source_reference'].startswith('asset:'):
+            scoped(db.execute('SELECT * FROM assets WHERE id=?',(data['source_reference'][6:],)).fetchone(),who)
         db.execute('UPDATE drafts SET revision=revision+1,data=? WHERE id=?', (pack(data),draft_id))
         event(db,who,'DRAFT_CORRECTED',draft_id,now(request))
         return result(request, {'id':draft_id,'revision':row['revision']+1,'approved':False,**data})
 
 
-@router.post('/drafts/{draft_id}/approve', response_model=Envelope)
+@router.post('/drafts/{draft_id}/approve', response_model=Reply[PlanView])
 def approve(draft_id: str, body: Approval, request: Request, who=Depends(identity)):
     require(who,'reviewer')
     with request.app.state.database.transaction() as db:
@@ -165,7 +173,7 @@ def approve(draft_id: str, body: Approval, request: Request, who=Depends(identit
         return result(request,plan)
 
 
-@router.get('/patient/plan', response_model=Envelope)
+@router.get('/patient/plan', response_model=Reply[PatientPlanView])
 def patient_plan(request: Request, who=Depends(identity)):
     require(who,'patient')
     with request.app.state.database.transaction() as db:
@@ -179,7 +187,7 @@ def patient_plan(request: Request, who=Depends(identity)):
         return result(request,{'version_id':plan['version_id'],'timezone':plan['timezone'],'items':items})
 
 
-@router.post('/packages/enroll', response_model=Envelope)
+@router.post('/packages/enroll', response_model=Reply[BindingView])
 def enroll(body: Enrollment, request: Request, who=Depends(identity)):
     require(who,'reviewer')
     with request.app.state.database.transaction() as db:
@@ -187,7 +195,10 @@ def enroll(body: Enrollment, request: Request, who=Depends(identity)):
         identifier, token = secrets.token_urlsafe(18),secrets.token_urlsafe(32)
         db.execute('INSERT INTO bindings(id,token_hash,patient,version,item) VALUES(?,?,?,?,?)',(identifier,hashlib.sha256(token.encode()).hexdigest(),who['patient_id'],body.version_id,body.item_id))
         event(db,who,'PACKAGE_ENROLLED',identifier,now(request))
-        return result(request,{'binding_id':identifier,'token':token,**body.model_dump()})
+        import qrcode
+        from qrcode.image.svg import SvgPathFillImage
+        svg=qrcode.make(token,image_factory=SvgPathFillImage).to_string(encoding='unicode')
+        return result(request,{'binding_id':identifier,'token':token,'qr_svg':svg,**body.model_dump()})
 
 
 @router.post('/packages/{binding_id}/revoke', response_model=Envelope)
@@ -211,7 +222,7 @@ def check_binding(db,who,binding,version,item):
         raise Failure('WRONG_PACKAGE')
 
 
-@router.post('/packages/validate', response_model=Envelope)
+@router.post('/packages/validate', response_model=Reply[ValidationView])
 def validate(body: Validation, request: Request, who=Depends(identity)):
     require(who,'patient')
     with request.app.state.database.transaction() as db:
@@ -225,7 +236,7 @@ def validate(body: Validation, request: Request, who=Depends(identity)):
         return result(request,{'validation_id':identifier,'expires_at':expires})
 
 
-@router.post('/reports', response_model=Envelope)
+@router.post('/reports', response_model=Reply[ReportView])
 def report(body: ReportInput, request: Request, idempotency_key: str = Header(min_length=1,max_length=128), who=Depends(identity)):
     require(who,'patient')
     payload = pack(body.model_dump())
@@ -261,4 +272,10 @@ def summary(request: Request, who=Depends(identity)):
     require(who,'caregiver')
     with request.app.state.database.transaction() as db:
         reports=[json.loads(row['data']) for row in db.execute('SELECT data FROM reports WHERE patient=?',(who['patient_id'],))]
-        return result(request,{'reports':reports,'comprehension_status':'not_implemented','unresolved_dimensions':None})
+        active=db.execute('SELECT version FROM active WHERE patient=?',(who['patient_id'],)).fetchone()
+        version=active['version'] if active else None
+        attempts=[json.loads(r['result']) for r in db.execute('SELECT result FROM attempts WHERE patient=? AND version=? ORDER BY rowid',(who['patient_id'],version))]
+        latest={}
+        for a in attempts: latest[(a['item_id'],a['dimension'])]=a
+        unresolved=[{'item_id':key[0],'dimension':key[1]} for key,a in latest.items() if not a['correct']]
+        return result(request,{'reports':reports,'comprehension_status':'observations_available' if attempts else 'not_assessed','unresolved_dimensions':unresolved if attempts else None,'attempts':attempts,'active_version_id':version})

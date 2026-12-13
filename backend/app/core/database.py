@@ -9,6 +9,11 @@ class Database:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with self.transaction() as db:
             db.executescript('''
+            CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, patient TEXT NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL, hash TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS variants (id TEXT PRIMARY KEY, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, dimension TEXT NOT NULL, language TEXT NOT NULL, audio TEXT NOT NULL, approved INTEGER NOT NULL, data TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, dimension TEXT NOT NULL, public TEXT NOT NULL, expected TEXT NOT NULL, at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS attempts (task TEXT PRIMARY KEY, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, dimension TEXT NOT NULL, submitted TEXT NOT NULL, result TEXT NOT NULL, at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS help_requests (id TEXT PRIMARY KEY, patient TEXT NOT NULL, version TEXT NOT NULL, data TEXT NOT NULL, at TEXT NOT NULL, resolved TEXT);
             CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, patient TEXT NOT NULL, revision INTEGER NOT NULL, approved INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, patient TEXT NOT NULL, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS active (patient TEXT PRIMARY KEY, version TEXT NOT NULL);
@@ -18,6 +23,9 @@ class Database:
             CREATE TABLE IF NOT EXISTS idempotency (patient TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, report TEXT NOT NULL, PRIMARY KEY(patient,key));
             CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, patient TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL);
             ''')
+            if "actor" not in {row["name"] for row in db.execute("PRAGMA table_info(events)")}:
+                db.execute("ALTER TABLE events ADD COLUMN actor TEXT NOT NULL DEFAULT 'legacy'")
+
 
     @contextmanager
     def transaction(self):

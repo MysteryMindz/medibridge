@@ -1,0 +1,66 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "version_id": {
+      "title": "Version Id",
+      "type": "string"
+    },
+    "item_id": {
+      "title": "Item Id",
+      "type": "string"
+    },
+    "dimension": {
+      "enum": [
+        "package",
+        "quantity",
+        "time"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "language": {
+      "const": "ta",
+      "default": "ta",
+      "title": "Language",
+      "type": "string"
+    },
+    "variant_id": {
+      "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+      "title": "Variant Id",
+      "type": "string"
+    },
+    "script": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Script",
+      "type": "string"
+    },
+    "visual_asset_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Visual Asset Ids",
+      "type": "array"
+    },
+    "audio_asset_id": {
+      "title": "Audio Asset Id",
+      "type": "string"
+    },
+    "confirmed": {
+      "title": "Confirmed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "version_id",
+    "item_id",
+    "dimension",
+    "variant_id",
+    "script",
+    "audio_asset_id",
+    "confirmed"
+  ],
+  "title": "VariantInput",
+  "type": "object"
+}

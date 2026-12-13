@@ -2,23 +2,36 @@ from uuid import uuid4
 from fastapi import FastAPI, Request
 from .core.models import Envelope
 from .core.database import Database
-from .api.workflow import router, Failure
+from .api.workflow import router, Failure, event
+from .api.review import router as review_router
+from .api.teachback import router as teachback_router
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from datetime import datetime, timezone
 from pathlib import Path
 import json
+import os
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 
-def create_app(database_path='.local/medibridge.db', sessions=None, clock=None):
+def create_app(database_path=None, sessions=None, clock=None, extractor=None, selector=None):
     app = FastAPI(title="MediBridge", version="0.1.0")
-    app.state.database = Database(database_path)
-    path = Path('.local/sessions.json')
+    root = Path(__file__).resolve().parents[2]
+    data_dir = Path(os.environ.get("MEDIBRIDGE_DATA_DIR",str(root/".local")))
+    app.state.database = Database(database_path or data_dir/"medibridge.db")
+    app.state.extractor = extractor
+    app.state.selector = selector
+    path = data_dir/'sessions.json'
     app.state.sessions = sessions if sessions is not None else (json.loads(path.read_text()) if path.exists() else {})
     app.state.clock = clock or (lambda: datetime.now(timezone.utc))
 
     @app.exception_handler(Failure)
     async def workflow_error(request: Request, exc: Failure):
+        actor = getattr(request.state, 'identity', None)
+        if actor:
+            with app.state.database.transaction() as db:
+                event(db, actor, 'BLOCKED_'+exc.code, request.url.path, app.state.clock())
         return JSONResponse(status_code=exc.status, content={'request_id':request.state.request_id,'code':exc.code,'details':exc.details})
 
     @app.exception_handler(RequestValidationError)
@@ -29,14 +42,29 @@ def create_app(database_path='.local/medibridge.db', sessions=None, clock=None):
     async def request_id(request: Request, call_next):
         request.state.request_id = str(uuid4())
         response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-Request-ID"] = request.state.request_id
         return response
 
     @app.get("/api/v1/health", response_model=Envelope)
     def health(request: Request):
-        return {"request_id": request.state.request_id, "data": {"status": "ok", "provider_mode": "fixture"}}
+        return {"request_id": request.state.request_id, "data": {"status": "ok", "provider_mode": "adapter_injected" if extractor else "manual", "selector_mode": "adapter_injected" if selector else "rules"}}
 
+    app.include_router(review_router)
+    app.include_router(teachback_router)
     app.include_router(router)
+    frontend = root/"frontend"/"dist"
+    if (frontend/"index.html").exists():
+        app.mount("/assets", StaticFiles(directory=frontend/"assets"), name="frontend-assets")
+        @app.get("/", include_in_schema=False)
+        @app.get("/reviewer", include_in_schema=False)
+        @app.get("/patient", include_in_schema=False)
+        @app.get("/caregiver", include_in_schema=False)
+        def index():
+            return FileResponse(frontend/"index.html")
     return app
 
 

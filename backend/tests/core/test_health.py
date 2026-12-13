@@ -7,4 +7,4 @@ def test_health_correlates_request(tmp_path):
         response = client.get('/api/v1/health')
         assert response.status_code == 200
         assert response.json()['request_id'] == response.headers['X-Request-ID']
-        assert response.json()['data']['provider_mode'] == 'fixture'
+        assert response.json()['data']['provider_mode'] == 'manual'
