@@ -1,0 +1,19 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "version_id": {
+      "title": "Version Id",
+      "type": "string"
+    },
+    "item_id": {
+      "title": "Item Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_id",
+    "item_id"
+  ],
+  "title": "Enrollment",
+  "type": "object"
+}

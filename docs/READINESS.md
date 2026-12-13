@@ -7,7 +7,7 @@ Owner A maintains confirmed evidence here. Unknown does not mean failed or appro
 | Selected for next round | User confirmed | Proceed with final-round preparation |
 | Three concurrent developers | User confirmed | Assign A/B/C; no fourth worker assumed |
 | Official registration size | Brief says 4–5 | Verify full registered team or organizer exception; three coders can be part of a larger team |
-| Pre-event coding/training | Unconfirmed | Obtain organizer clarification before competition-specific implementation/training outside allowed window |
+| Pre-event coding | Allowed, user confirmed 13 December 2026 | Proceed with implementation; training permission remains separately unconfirmed |
 | Finale | Brief says 15 December 2026, offline VIT Chennai, eight hours | Confirm any updated final-round instructions |
 | Final submission deadline/demo length | Unconfirmed | Record exact portal/time and judge slot; proposed demo is three minutes |
 | Private GitHub repo | Created: MysteryMindz/medibridge | Verify content publication and all three clones |

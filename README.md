@@ -4,7 +4,22 @@
 
 Track 02: Care for Patients Who Can't Read — Unscripted 2026.
 
-This repository currently contains the agreed implementation plan and developer handoffs. It does **not** yet contain a working application, trained model or measured product results.
+The foundation includes a React/TypeScript reviewer entry point, FastAPI health endpoint, SQLite persistence module and canonical schemas. Patient UI and AI integrations belong to B/C and are not implemented by this baseline.
+
+## Local development (Python 3.12, Node 24)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+npm.cmd ci
+python scripts/setup.py
+npm.cmd run dev
+```
+
+On Linux/macOS use `source .venv/bin/activate` and `npm` instead of `npm.cmd`. Open http://127.0.0.1:5173. API health: http://127.0.0.1:8000/api/v1/health.
+
+Verification: `python -m pytest -q`, `npm.cmd run build`, `npm.cmd run contracts` (activate the virtual environment first). Generated contracts and types must be committed together. Local credentials and database live under ignored `.local/`; provider keys are never needed for the manual workflow.
 
 ## Start here
 

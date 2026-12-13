@@ -1,4 +1,6 @@
 .env
+.local/
+pytest-cache-files-*/
 .env.*
 !.env.example
 node_modules/

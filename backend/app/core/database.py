@@ -1,0 +1,35 @@
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+
+
+class Database:
+    def __init__(self, path):
+        self.path = str(path)
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with self.transaction() as db:
+            db.executescript('''
+            CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, patient TEXT NOT NULL, revision INTEGER NOT NULL, approved INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, patient TEXT NOT NULL, data TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS active (patient TEXT PRIMARY KEY, version TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS bindings (id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS validations (id TEXT PRIMARY KEY, binding TEXT NOT NULL, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, occurrence TEXT NOT NULL, expires REAL NOT NULL);
+            CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, occurrence TEXT NOT NULL, data TEXT NOT NULL, UNIQUE(patient,version,item,occurrence));
+            CREATE TABLE IF NOT EXISTS idempotency (patient TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, report TEXT NOT NULL, PRIMARY KEY(patient,key));
+            CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, patient TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL);
+            ''')
+
+    @contextmanager
+    def transaction(self):
+        db = sqlite3.connect(self.path, timeout=15)
+        db.row_factory = sqlite3.Row
+        try:
+            db.execute('PRAGMA foreign_keys=ON')
+            db.execute('BEGIN IMMEDIATE')
+            yield db
+            db.commit()
+        except BaseException:
+            db.rollback()
+            raise
+        finally:
+            db.close()

@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "version_id": {
+      "title": "Version Id",
+      "type": "string"
+    },
+    "item_id": {
+      "title": "Item Id",
+      "type": "string"
+    },
+    "token": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Token",
+      "type": "string"
+    },
+    "occurrence_id": {
+      "title": "Occurrence Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_id",
+    "item_id",
+    "token",
+    "occurrence_id"
+  ],
+  "title": "Validation",
+  "type": "object"
+}
