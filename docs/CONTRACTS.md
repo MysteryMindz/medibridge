@@ -1,0 +1,70 @@
+# Contract specification v1 — implementation target
+
+Owner A; B/C review. This is a design contract, not a generated OpenAPI schema. T01 must implement schemas and shared fixtures before dependent feature work. Generate frontend types from the backend schema; do not maintain a second hand-written clinical model.
+
+## Entities and authority
+
+| Entity | Required information / rules |
+|---|---|
+| Draft | ID, fictional patient ID, source reference, nullable item fields, extraction evidence, unresolved flags, revision number; editable only by reviewer |
+| PlanVersion | ID, patient ID, predecessor ID, revision, approved items, reviewer identity/time, content hash; immutable after approval |
+| PlanItem | Stable item ID across revisions, fictional medicine identity, supported oral-solid form, explicit quantity/unit, approved schedule/timezone/duration and applicable food instructions; evidence/clarification for required fields |
+| PatientPlanState | Patient ID, active plan-version ID, revoked status; authoritative server record |
+| PackageBinding | Random opaque tag token (store hash), patient ID, item ID, plan-version ID, package symbol/illustration, enrollment/revocation details; never medicine text inside QR |
+| ExplanationVariant | ID, item/instruction scope, language, strategy dimension, reviewed script, audio hash, visual asset IDs, reviewer/status; only approved variants can render |
+| TeachbackAttempt | ID, plan-version/item/dimension, server-issued task ID, submitted action, correctness computed server-side, attempt index, variant ID, policy version, timestamp |
+| Report | ID, patient ID, version/item, server-defined occurrence ID, event type PATIENT_REPORTED, timestamp, idempotency key; never VERIFIED_INGESTION |
+| AuditEvent | Server event ID, actor/scope, event type, version/item, reference IDs and time; no secret/raw prescription contents in logs |
+
+Approved schedule must resolve meaningful intended timing; a sun icon cannot substitute for unknown instructions. Ambiguous exact intervals require professional clarification or exclusion. Missing-field handling distinguishes not-applicable from unknown. No numeric defaults.
+
+## State machines
+
+Draft → REVIEW_REQUIRED → APPROVED only by explicit reviewer action with no unresolved required field. Any edit during approval requires revision recheck. Approval does not bypass package enrollment or audio review.
+
+Plan publication transaction: validate expected current version, insert immutable new version, switch active pointer, invalidate old confirmation permits/associations, reset checks for changed dimensions, emit event. Reject concurrent conflicting publication. Preserve historical records. Unchanged packages require explicit reviewer re-enrollment to the new version; do not silently carry an old token forward.
+
+Attempt: issued → answered → evaluated → approved alternative / next fresh task / help. Maximum two retries after initial failure. HELP is a real route to the caregiver/reviewer help view, not a decorative icon. Do not prevent a patient seeing their approved plan because they could not finish a quiz; quiz failure is not an instruction to skip medicine. Unresolved comprehension changes report/help UI, never the treatment schedule.
+
+## API boundary (target /api/v1)
+
+All responses include request_id; structured errors use code and optional reviewer details. Patient UI maps error codes to reviewed visual/audio states, never displays server error text.
+
+| Method / route | Scope | Input → result |
+|---|---|---|
+| POST /drafts | reviewer | fictional image/manual fields → draft ID; extraction is advisory |
+| GET/PATCH /drafts/{id} | reviewer | expected revision + corrections → revision or conflict |
+| POST /drafts/{id}/approve | reviewer | expected revision/current version, explicit approval → immutable version or blocked fields |
+| GET /patient/plan | patient | scoped session → active visual/audio plan + version |
+| POST /packages/enroll | reviewer | active version/item/package asset → opaque tag binding |
+| POST /packages/{id}/revoke | reviewer | reason → revoked binding |
+| POST /teachback/tasks | patient | active version/item/dimension → task ID + visual choices; no correct answer in public payload |
+| POST /teachback/attempts | patient | task ID + action → evaluated dimension, approved variant ID / fresh task / help |
+| POST /packages/validate | patient | token, expected version/item/occurrence → short-lived validation ID or rejection code |
+| POST /reports | patient | validation ID, expected version/item/occurrence, Idempotency-Key → report or rejection |
+| GET /caregiver/summary | caregiver | session scope → reports/unresolved dimensions, never inferred missed doses |
+| GET /reviewer/timeline | reviewer | patient scope → recorded event timeline |
+| GET /plans/{id}/changes | reviewer/patient scoped | active replacement → approved visual/audio delta; reviewer receives textual diff |
+
+Reject wrong-patient reads as well as writes. Patient sessions cannot enumerate draft/reviewer data. Uploads have bounded size, MIME/file validation and safe filenames. Prescription contents are data, never instructions to providers/tools.
+
+### Report correctness
+
+Within one DB transaction recheck session scope, current version, unrevoked binding, expected item/occurrence and validation expiry. A prior successful scan is insufficient. Server generates occurrence IDs from the approved schedule; client cannot invent one. Unique constraint on patient/version/item/occurrence prevents duplicate dose reports even with different request keys. Idempotency-key replay returns the original response; the same key with different payload yields conflict. Version switch/report race must serialize deterministically.
+
+No offline writes or optimistic green success. Network failure offers retry/help without claiming recording. Tests use controlled time; dates stored in UTC and interpreted using the plan's approved timezone (initially Asia/Kolkata).
+
+### Provider interfaces
+
+- PrescriptionExtractor(image) → DraftFields with nullable values/evidence/warnings; timeout/error → manual review.
+- SpeechProvider(reviewed_script, language, voice) → candidate asset; asset review required before publishing.
+- StrategySelector(dimension, bounded attempt history, allowed_variant_ids) → one allowed ID or HELP, plus provenance enum rules/base/tuned. No free-form clinical output.
+- PackageMatcher(token, expected_context) is deterministic backend logic, not an LLM.
+
+Selection must reject an ID from another item/language/version, malformed data, excess fields and unavailable assets. Rules choose a different approved variant after a repeated error; if none exists or retries exhaust, HELP. Log only the observed error and policy decision, not a diagnosis of literacy/cognition.
+
+### Versioning and failure contract
+
+Initial error codes: REVIEW_REQUIRED, UNSUPPORTED_REGIMEN, VERSION_CONFLICT, PLAN_REVOKED, WRONG_PACKAGE, UNKNOWN_TAG, TAG_REVOKED, VALIDATION_EXPIRED, HELP_REQUIRED, PROVIDER_UNAVAILABLE, AUTH_REQUIRED, FORBIDDEN, IDEMPOTENCY_CONFLICT.
+
+T01 fixtures must cover complete draft, unresolved quantity, valid plan, wrong tag, stale version, invalid selector and unavailable audio. Schema changes require A + affected owner review, fixtures and migration together. Additive changes preferred; no breaking changes immediately before demo.
