@@ -43,7 +43,8 @@ export function Reviewer() {
 
   useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview);},[preview]);
   function notice(message:string,isError=false){setStatus(message);setError(isError);}
-  async function run(action:()=>Promise<void>){setBusy(true);setError(false);try{await action();}catch(e){notice(e instanceof Error?e.message:'Request failed',true);}finally{setBusy(false);}}
+  async function run(action:()=>Promise<void>){setBusy(true);setError(false);try{await action();}catch(e){const message=e instanceof Error?e.message:'Request failed';
+    notice(message.includes('EXTRACTION_TIMEOUT')?'Extraction timed out. Your saved draft is unchanged. Enter the fields manually from the source.':message,true);}finally{setBusy(false);}}
   function change(next:Input){setInput(next);setDirty(true);setConfirmed(false);}
   function updateItem(index:number,patch:Partial<Item>){change({...input,items:input.items.map((item,i)=>i===index?{...item,...patch}:item)});}
   async function showSource(reference:string){

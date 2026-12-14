@@ -151,3 +151,16 @@ def test_english_speech_preserves_language_and_pending_review():
     data,manifest=run(ElevenLabsSpeech('fake',transport=httpx.MockTransport(handler)).synthesize(english))
     assert manifest['language']=='en' and manifest['review_status']=='pending'
     assert manifest['provider_reported_character_cost']==15
+
+
+def test_hydrogen_bounded_transcription_timeout(caplog):
+    calls = []
+    def delay(req):
+        calls.append(json.loads(req.content)["generationConfig"])
+        raise httpx.ReadTimeout("private payload")
+    adapter = GeminiExtractor("fake", "gemini-4-hydrogen", transport=httpx.MockTransport(delay))
+    with pytest.raises(TimeoutError):
+        run(adapter.extract(b"fake", "image/png"))
+    assert len(calls) == 1
+    assert calls[0]["thinkingConfig"]["thinkingLevel"] == "LOW"
+    assert "private payload" not in caplog.text

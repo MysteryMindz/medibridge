@@ -1,4 +1,5 @@
 """Opt-in Gemini REST extraction. All results remain reviewer-only drafts."""
+import logging
 import base64
 import json
 import re
@@ -19,8 +20,24 @@ Only fixed oral-solid regimens are supported. Flag ambiguous/unsupported content
 Return exactly the requested JSON. Nothing you return is approval or advice."""
 
 
+class ExtractionTimeout(ProviderUnavailable, TimeoutError):
+    pass
+
+
+def wire_schema():
+    """Inline the single Item definition and omit local-only validation hints."""
+    schema = ExtractionResult.model_json_schema()
+    item = schema.pop("$defs")["Item"]
+    schema["properties"]["items"]["items"] = item
+    for field in item["properties"].values():
+        for key in ("default", "minLength", "maxLength"):
+            field.pop(key, None)
+    item["required"] = list(item["properties"])
+    return schema
+
+
 class GeminiExtractor:
-    def __init__(self, api_key: str, model: str, *, transport=None, timeout: float = 12):
+    def __init__(self, api_key: str, model: str, *, transport=None, timeout: float = 35):
         if not api_key or not re.fullmatch(r"[A-Za-z0-9._-]+", model):
             raise ValueError("Gemini requires an API key and explicit model ID")
         self._key, self.model = api_key, model
@@ -33,10 +50,12 @@ class GeminiExtractor:
             "systemInstruction": {"parts": [{"text": PROMPT}]},
             "contents": [{"role": "user", "parts": [{"inlineData": {
                 "mimeType": mime_type, "data": base64.b64encode(image).decode("ascii")}}]}],
-            "generationConfig": {"temperature": 0, "candidateCount": 1,
+            "generationConfig": {
                 "maxOutputTokens": 4096, "responseMimeType": "application/json",
-                "responseJsonSchema": ExtractionResult.model_json_schema()},
+                "responseJsonSchema": wire_schema()},
         }
+        if self.model == "gemini-4-hydrogen":
+            payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "LOW"}
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout,
                                          follow_redirects=False, trust_env=False) as client:
@@ -69,5 +88,12 @@ class GeminiExtractor:
                 if item.form not in {None, "tablet", "capsule"}:
                     flags.append(f"{item.item_id}:UNSUPPORTED_REGIMEN")
             return result.model_copy(update={"unresolved_flags": list(dict.fromkeys(flags))})
-        except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError) as exc:
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+            if isinstance(exc, httpx.TimeoutException):
+                logging.getLogger(__name__).warning("Gemini timeout (%s)", type(exc).__name__)
+                raise ExtractionTimeout("Extraction timed out") from None
+            category = type(exc).__name__
+            if isinstance(exc, httpx.HTTPStatusError):
+                category = f"HTTP_{exc.response.status_code}"
+            logging.getLogger(__name__).warning("Gemini draft unavailable (%s)", category)
             raise ProviderUnavailable("Gemini extraction unavailable; use manual review") from None
