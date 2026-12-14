@@ -211,7 +211,7 @@ def approve_variant(body: VariantInput, request: Request, who=Depends(identity))
 def variant(variant_id: str, request: Request, who=Depends(identity)):
     require(who,"reviewer","patient")
     with request.app.state.database.transaction() as db:
-        row=scoped(db.execute("SELECT * FROM variants WHERE id=?",(variant_id,)).fetchone(),who)
+        row=scoped(db.execute("SELECT v.* FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.id=?",(variant_id,)).fetchone(),who)
         current(db,who,row["version"])
         if not row["approved"]: raise Failure("REVIEW_REQUIRED")
         data=json.loads(row["data"])

@@ -183,7 +183,7 @@ def patient_plan(request: Request, who=Depends(identity)):
             from datetime import date
             first, last = date.fromisoformat(item['start_date']),date.fromisoformat(item['end_date'])
             occurrences = [f'{(first+timedelta(days=d)).isoformat()}T{hour}' for d in range((last-first).days+1) for hour in item['times']]
-            variants=list(db.execute('SELECT id,dimension,audio FROM variants WHERE patient=? AND version=? AND item=? AND language=? AND approved=1 ORDER BY id',(who['patient_id'],plan['version_id'],item['item_id'],'ta')))
+            variants=list(db.execute("SELECT v.id,v.dimension,v.audio FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who['patient_id'],plan['version_id'],item['item_id'],'ta')))
             dimensions={v['dimension'] for v in variants}
             audio_status='available' if dimensions=={'package','quantity','time'} else 'partial' if variants else 'unavailable'
             items.append({'item_id':item['item_id'],'symbol':item['symbol'],'quantity':item['quantity'],'times':item['times'],'food_instruction':item['food_instruction'],'occurrences':occurrences,'audio_status':audio_status,'audio_asset_ids':[v['audio'] for v in variants],'explanation_variants':[{'variant_id':v['id'],'dimension':v['dimension'],'audio_asset_id':v['audio']} for v in variants]})

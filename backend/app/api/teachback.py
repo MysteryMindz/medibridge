@@ -79,7 +79,7 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             if choices is None or body.quantity is not None or body.choice_id is not None or len(set(choices))!=len(choices) or not set(choices)<={o["choice_id"] for o in public["options"]}: raise Failure("INVALID_REQUEST",422)
             correct=set(choices)==set(expected["choice_ids"])
         seen={p.get("variant_id") for p in prior}
-        variants=db.execute("SELECT id FROM variants WHERE patient=? AND version=? AND item=? AND dimension=? AND language=? AND approved=1 ORDER BY id",(who["patient_id"],task["version"],task["item"],task["dimension"],public["language"]))
+        variants=db.execute("SELECT v.id FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.dimension=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who["patient_id"],task["version"],task["item"],task["dimension"],public["language"]))
         allowed=[row["id"] for row in variants if row["id"] not in seen]
     decision=None
     mode="rules"
@@ -102,6 +102,13 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         if old:
             if old["submitted"]!=submitted: raise Failure("ATTEMPT_CONFLICT")
             return result(request,json.loads(old["result"]))
+        # The selector ran outside this transaction. A damaged restore must not
+        # offer a now-missing clip as a usable retry.
+        if decision and not db.execute("""SELECT 1 FROM variants v JOIN assets a
+            ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav'
+            WHERE v.id=? AND v.patient=? AND v.version=? AND v.approved=1""",
+            (decision,who["patient_id"],task["version"])).fetchone():
+            data.update(action="help",variant_id=None,policy_mode="rules",provider_fallback=True)
         db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?,?,?)",(body.task_id,who["patient_id"],task["version"],task["item"],task["dimension"],submitted,pack(data),now(request).isoformat()))
         event(db,who,"TEACHBACK_PASSED" if correct else "TEACHBACK_ERROR",body.task_id,now(request))
         if data["action"]=="help":

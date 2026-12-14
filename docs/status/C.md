@@ -24,3 +24,11 @@ Base: Developer A `feat/a-foundation`, commit `6919eaf01e54b8241bd307ed1eded7d83
 No live Gemini/ElevenLabs account/credit/model entitlement check or network result. No Adaption training or trained selector; training permission and cost cap remain unconfirmed. No fluent Tamil listening review, clinical review, physical-phone playback or full B journey. Obtain real review before uploading/confirming variants. Full T09/T17 remain partial until these dependencies and integrated release tests are available. Do not label fixture results as independent validation.
 
 Official references checked: https://aistudio.google.com/api-reference/generate-content and https://elevenlabs.io/docs/api-reference/text-to-speech/convert . No external calls, paid service use, publication or human recruitment performed.
+
+## Continued release-boundary evaluation
+
+Added `backend/tests/providers/test_release_boundaries.py` with 11 API-level synthetic cases beyond the adapter unit tests: wrong-language registration, pending/missing audio, cross-role/patient scope, immutable variant IDs and hidden script, malformed selector output, actual timeout cancellation, version replacement while selection is awaiting, and missing/wrong-MIME/wrong-patient stored audio fault injection. The fixtures use silence and placeholder script only, not reviewed Tamil audio.
+
+Baseline evaluation found 8 passing cases and 3 failures of the same unavailable-audio candidate bug: an approved variant referencing an absent or incorrectly scoped stored asset remained selectable. The integration branch excludes these invalid assets from patient and selector results. After the scoped reads and post-selector recheck, all 11 cases passed (0 failed or skipped).
+
+Reproduce with `python evaluation/release_boundaries.py`. It runs pytest, emits actual per-case results/denominators/elapsed suite time and exits nonzero for failures or no cases. This is not a model benchmark, patient study, clinical evidence or network latency measurement. No live provider calls, training, costs or recruitment.

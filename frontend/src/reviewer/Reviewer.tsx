@@ -3,6 +3,7 @@ import { api } from '../app/api';
 import fixture from '../../../contracts/fixtures/complete-draft.json';
 import type { components } from '../generated/api';
 import './reviewer.css';
+import { AudioReview } from './AudioReview';
 
 type Input = components['schemas']['DraftInput'];
 type Item = components['schemas']['Item'];
@@ -117,11 +118,12 @@ export function Reviewer() {
       <div className="package-grid">{plan.items.map(item=><article key={item.item_id}><span className={'symbol large '+item.symbol}>{symbolGlyphs[item.symbol??'circle']}</span><h3>{item.medicine}</h3><p>{item.quantity} {item.unit} · {(item.times??[]).join(', ')}</p><button disabled={busy} onClick={()=>run(async()=>{const t=await api<Tag>('/packages/enroll',token,'POST',{version_id:plan.version_id,item_id:item.item_id});setTag(t);setTagSymbol(item.symbol??'circle');await refresh();notice('Package association enrolled. Attach the generated label to the reviewed package.');})}>Generate package label</button></article>)}</div>
       {tag&&<div className="label-area"><div className="print-label"><span className={'symbol large '+tagSymbol} aria-label={symbolNames[tagSymbol]}>{symbolGlyphs[tagSymbol]}</span><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tag.qr_svg)} alt="Opaque package association QR code"/></div><div><h3>Ready to attach</h3><p>The label contains a package-association token. It does not authenticate medicine contents.</p><button onClick={()=>window.print()}>Print wordless label</button><a download="package-label.svg" href={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tag.qr_svg)}>Download QR</a></div></div>}
       {bindings.length>0&&<details><summary>Manage package associations</summary>{bindings.map(b=><div className="binding" key={b.id}><span>{b.item} · {b.version===plan.version_id?'active version':'old version'} · {b.revoked?'revoked':'enrolled'}</span><button className="quiet" disabled={busy||!!b.revoked} onClick={()=>run(async()=>{await api('/packages/'+b.id+'/revoke',token,'POST',{reason:'Reviewer requested revocation'});await refresh();notice('Package association revoked.');})}>Revoke</button></div>)}</details>}</section>}
+      {plan&&<AudioReview key={plan.version_id} plan={plan} token={token}/>}
     </>}
     {connected&&tab==='history'&&<div className="columns history"><section><h2>Help requests</h2><p>These are recorded requests. No external message is sent automatically.</p>{help.length===0?<p className="empty">No recorded help requests.</p>:help.map(h=><article className="help-card" key={h.id}><strong>{h.reason.replaceAll('_',' ')}</strong><p>{h.item_id??'Plan'} · {new Date(h.at).toLocaleString()}</p><button disabled={busy||!!h.resolved} onClick={()=>run(async()=>{await api('/help/'+h.id+'/resolve',token,'POST',{confirmed:true,note:'Reviewer marked help handled in demo'});await refresh();notice('Help request marked handled.');})}>{h.resolved?'Handled':'Mark handled'}</button></article>)}</section>
     <section><h2>Recorded evidence</h2><p>Source actions, approvals, observed answers and rejected operations.</p><ol className="timeline">{audit.map(a=><li key={a.id}><strong>{a.kind.replaceAll('_',' ')}</strong><time>{new Date(a.at).toLocaleString()}</time><small>{a.actor} · {a.ref}</small></li>)}</ol>{audit.length===0&&<p className="empty">No events recorded yet.</p>}</section></div>}
     {!connected&&<section className="welcome"><h2>Every instruction starts as a draft.</h2><p>Connect your reviewer session to upload a source, inspect fields and approve a version. Only fictional data belongs in this prototype.</p></section>}
     <aside className={error?'error':''} role="status" aria-live="polite">{busy?'Working…':status}</aside>
-    <footer>Prototype scope: fixed oral-solid regimens · patient events are self-reports · B/C patient and provider integrations remain pending.</footer>
+    <footer>Prototype scope: fixed oral-solid regimens · patient events are self-reports · package association does not prove contents or ingestion.</footer>
   </main>;
 }

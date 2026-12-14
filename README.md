@@ -4,7 +4,7 @@
 
 Track 02: Care for Patients Who Can't Read — Unscripted 2026.
 
-The implementation includes the reviewer workspace, source handling, reviewed/versioned plans, enrolled QR packages, atomic reports, task/attempt authority, approved-audio registry, help and audit APIs. The A/C integration adds opt-in Gemini draft extraction, deterministic explanation selection and candidate audio tooling. Live provider access and reviewed Tamil audio are unverified; the patient UI remains B-owned and pending. Start integration from [G0_HANDOFF.md](docs/G0_HANDOFF.md). See [A verification](docs/A_VERIFICATION.md) and [local deployment](docs/DEPLOYMENT.md).
+The implementation includes the reviewer workspace, source handling, reviewed/versioned plans, enrolled QR packages, atomic reports, task/attempt authority, approved-audio registry, help and audit APIs. The A/C integration adds opt-in Gemini draft extraction, deterministic explanation selection and candidate audio tooling. The fictional browser journey now includes the wordless patient plan, teach-back, tag checks and caregiver evidence. Live provider access, reviewed Tamil audio and physical-phone scanning remain unverified. See [demo integration](docs/DEMO_INTEGRATION.md). Start integration from [G0_HANDOFF.md](docs/G0_HANDOFF.md). See [A verification](docs/A_VERIFICATION.md) and [local deployment](docs/DEPLOYMENT.md).
 
 ## Local development (Python 3.12, Node 24)
 
