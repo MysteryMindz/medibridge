@@ -14,3 +14,6 @@ External gates:
 - Finish the three-minute presenter recording and team sign-off; no final release claim yet.
 
 Private laptop fixtures and backups remain under .local and must not be pushed. No credentials, clinical records or generated assets are included in the branch.
+
+## Latest laptop evidence, 14 December
+English first and Tamil second. Use explicit languages in API calls. Gemini extraction returned 503 once, so use manual fallback. ElevenLabs generated 12 pending local clips. Open only the self-contained .local/provider-authorized/bilingual-review.html for listening and notes. Never share the surrounding directory, which holds credentials. Check the plan date and version before review. The December 14 fixture is single-day. No training launched. See docs/status/A.md.

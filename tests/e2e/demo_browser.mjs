@@ -21,6 +21,9 @@ try{
   await check('login');
   await button('Open plan').click();
   await button('Practice quantity').waitFor();await check('plan');
+  await button('Choose audio language: English').click();
+  await button('Tamil').click();
+  await button('Choose audio language: Tamil').waitFor();
   // Verify the bounded voice routing with a fake device recognizer; never use a real language pack in CI.
   await p.evaluate(()=>{
     let calls=0;
@@ -165,7 +168,12 @@ try{
   await p.goto(base+'/reviewer');
   await p.getByLabel('Reviewer credential',{exact:true}).fill('reviewer');
   await button('Connect workspace').click();
+  await p.getByRole('heading',{name:'Review English audio'}).waitFor();
+  const language=p.getByLabel('Audio language',{exact:true});
+  assert.equal(await language.inputValue(),'en');
+  await language.selectOption('ta');
   await p.getByRole('heading',{name:'Review Tamil audio'}).waitFor();
+  await language.selectOption('en');
   await button('Inspect instruction evidence').click();
   await p.getByText(/object selection/).waitFor();
   await button('Generate package label').first().click();
@@ -181,12 +189,12 @@ try{
   clip.writeUInt32LE(16,16);clip.writeUInt16LE(1,20);clip.writeUInt16LE(1,22);
   clip.writeUInt32LE(8000,24);clip.writeUInt32LE(16000,28);clip.writeUInt16LE(2,32);
   clip.writeUInt16LE(16,34);clip.write('data',36);clip.writeUInt32LE(1600,40);
-  await p.getByLabel('Reviewed Tamil transcript').fill('Silent synthetic test cue; not reviewed Tamil.');
-  await p.getByLabel('Tamil WAV file').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:clip});
+  await p.getByLabel('Reviewed English transcript').fill('Silent synthetic test cue; not reviewed Tamil.');
+  await p.getByLabel('English WAV file').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:clip});
   assert.equal(await button('Publish reviewed audio').isDisabled(),true);
   await p.getByRole('checkbox',{name:/I listened to this clip/}).check();
   await button('Publish reviewed audio').click();
-  await p.getByText('Reviewed Tamil explanation is available for this plan version.').waitFor();
+  await p.getByText('Reviewed English explanation is available for this plan version.').waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: wordless patient plan/retry; local photo/frame QR and URL rejection; wrong tag blocked; self-report retry and caregiver; reviewer approval gate.');
 } finally{await browser.close();}

@@ -25,7 +25,7 @@ export function Patient(){
  const [referenceOnly,setReferenceOnly]=useState(false),[expired,setExpired]=useState(false);
  const [visual,setVisual]=useState<'none'|'unneeded'|'required'|'consistent'|'uncertain'>('none');
  const referenceFile=useRef<HTMLInputElement>(null);
- const [language,setLanguage]=useState<Language>('ta'),[languageMenu,setLanguageMenu]=useState(false),[voiceHelp,setVoiceHelp]=useState(false);
+ const [language,setLanguage]=useState<Language>('en'),[languageMenu,setLanguageMenu]=useState(false),[voiceHelp,setVoiceHelp]=useState(false);
  const recognition=useRef<AbortController|null>(null);
  const [cueEnabled,setCueEnabled]=useState(false),[cueMode,setCueMode]=useState<'icon'|'audio'|'highlight'>('highlight');
  const [observations,setObservations]=useState<CueObservation[]>([]),[dismissedKeys,setDismissedKeys]=useState<string[]>([]);
@@ -125,7 +125,7 @@ export function Patient(){
    await start(cue.dimension);
  }
  const occurrences=item?.occurrences.filter(o=>o.startsWith(today(plan!.timezone)))??[];
- return <main className="patient" aria-label="Fictional medication plan demonstration"><header><span aria-hidden="true">✚</span>{token&&<><button aria-label="Refresh active plan" disabled={busy} onClick={()=>void perform(()=>load(),true)}>↻</button><button aria-label="End session" disabled={busy} onClick={()=>{reference.current.clear();reset();locked.current=false;setReferenceOnly(false);setObservations([]);setDismissedKeys([]);setCueEnabled(false);setLanguage('ta');setLanguageMenu(false);setToken('');setCredential('');setPlan(null)}}>⇥</button></>}</header>
+ return <main className="patient" aria-label="Fictional medication plan demonstration"><header><span aria-hidden="true">✚</span>{token&&<><button aria-label="Refresh active plan" disabled={busy} onClick={()=>void perform(()=>load(),true)}>↻</button><button aria-label="End session" disabled={busy} onClick={()=>{reference.current.clear();reset();locked.current=false;setReferenceOnly(false);setObservations([]);setDismissedKeys([]);setCueEnabled(false);setLanguage('en');setLanguageMenu(false);setToken('');setCredential('');setPlan(null)}}>⇥</button></>}</header>
  {referenceOnly&&plan?<section className="patient-card offline-reference" aria-label={expired?'Offline reference expired':'Previously approved reference only. Connect and refresh before acting.'}>
  <span className="large-icon" aria-hidden="true">⚠ ◷</span>
  {!expired&&<div aria-label="Previously approved package symbols">{plan.items.map(i=><span className="package-shape" key={i.item_id} aria-label={`Saved package ${i.symbol}`}>{shapes[i.symbol]??'◇'}</span>)}</div>}

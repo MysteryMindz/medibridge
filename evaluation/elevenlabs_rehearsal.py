@@ -1,4 +1,4 @@
-"""Generate ONE pending Tamil clip, with explicit opt-in and no automatic retry."""
+"""Generate ONE pending English or Tamil clip, with explicit opt-in and no automatic retry."""
 import argparse
 import asyncio
 import json

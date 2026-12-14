@@ -22,8 +22,8 @@ class AudioRequest:
     def validate(self):
         if not self.script.strip() or len(self.script) > 3000:
             raise ValueError("A bounded nonempty script is required")
-        if self.language != "ta" or self.dimension not in {"package", "quantity", "time"}:
-            raise ValueError("Only scoped Tamil demonstration variants are supported")
+        if self.language not in {"en", "ta"} or self.dimension not in {"package", "quantity", "time"}:
+            raise ValueError("Only scoped English/Tamil demonstration variants are supported")
         for value in (self.version_id, self.item_id, self.voice_id, self.model_id):
             if not re.fullmatch(r"[A-Za-z0-9._-]{1,120}", value):
                 raise ValueError("Invalid scoped audio identifier")
@@ -71,7 +71,7 @@ class ElevenLabsSpeech:
                 response = await client.post(
                     f"https://api.elevenlabs.io/v1/text-to-speech/{request.voice_id}",
                     params={"output_format": "pcm_22050"}, headers={"xi-api-key": self._key},
-                    json={"text": request.script, "model_id": request.model_id, "language_code": "ta"})
+                    json={"text": request.script, "model_id": request.model_id, "language_code": request.language})
                 response.raise_for_status()
             pcm = response.content
             if not pcm or len(pcm) % 2 or len(pcm) > 22050 * 2 * 180:
@@ -80,6 +80,10 @@ class ElevenLabsSpeech:
             with wave.open(output, "wb") as wav:
                 wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(22050); wav.writeframes(pcm)
             data = output.getvalue()
-            return data, candidate_manifest(request, data, source="elevenlabs_candidate")
+            manifest=candidate_manifest(request, data, source="elevenlabs_candidate")
+            cost=response.headers.get("character-cost", "")
+            manifest["provider_reported_character_cost"]=int(cost) if cost.isdigit() else None
+            manifest["provider_request_id"]=response.headers.get("request-id")
+            return data, manifest
         except (httpx.HTTPError, ValueError) as exc:
             raise ProviderUnavailable("Speech generation unavailable; use a reviewed local recording") from None

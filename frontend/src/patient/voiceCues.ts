@@ -46,8 +46,8 @@ export function requestLocalTamil(signal:AbortSignal):Promise<string>{
 }
 
 export const languages={
- ta:{label:'Tamil',local:'தமிழ்',locale:'ta-IN',icon:'●'},
  en:{label:'English',local:'English',locale:'en-IN',icon:'◆'},
+ ta:{label:'Tamil',local:'தமிழ்',locale:'ta-IN',icon:'●'},
  hi:{label:'Hindi',local:'हिन्दी',locale:'hi-IN',icon:'■'},
  te:{label:'Telugu',local:'తెలుగు',locale:'te-IN',icon:'▲'},
  ml:{label:'Malayalam',local:'മലയാളം',locale:'ml-IN',icon:'⬟'},

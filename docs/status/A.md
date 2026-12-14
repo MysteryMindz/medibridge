@@ -72,3 +72,10 @@ no release tag or merge was made here.
 - Fixed transfer-practice mismatch: object-selection errors request help instead of playing a constructive plus/minus explanation. Existing clips have no reviewed interaction-format scope; no compatible clip is assumed.
 - Three focused tests passed (instruction evidence/transfer safeguards and speech command authorization/no-overwrite). Existing broader 89 backend, 12 utility and browser evidence remains recorded separately; no redundant broad rerun.
 - Pending user answer: approved Gemini/ElevenLabs usage allowance and separate Adaption training authorization. Pending humans: fluent Tamil review, professional review status, actual phone/HTTPS, event sign-off.
+
+## December 14 provider and language update
+English is the patient and reviewer UI default, followed by Tamil. Legacy omitted API language still defaults to Tamil. Send an explicit language. The selector receives the actual task language.
+The one authorized Gemini reviewer extraction returned application HTTP 503. Cause unknown. No successful live extraction claim or automatic retry. A separate manual fictional plan was approved in simulation.
+ElevenLabs Alice, eleven_flash_v2_5 generated 12 pending clips for the Dec 14 circle fixture. Reported total 437 of 2000 credits. Local evaluation/listening_review.py assembles a self-contained private worksheet from the approved fictional plan and pending manifests, checking hashes and scope. No publication or fluent review. Recheck against the actual event version.
+21 focused tests and production build passed. Chromium patient through caregiver passed. Fixed reviewer heading and verified English/Tamil change and synthetic publication gate separately. Offline worksheet loaded 12 audio sources and exported notes. Physical device and human review outstanding.
+Adaption training authorized by user. Training catalog accessible. No run or dataset upload pending independent labels, split and budget verification. Rules remain active.

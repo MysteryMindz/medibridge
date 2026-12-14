@@ -94,7 +94,7 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         selector=request.app.state.selector
         if selector is not None:
             try:
-                context=SelectionContext(version_id=task["version"],item_id=task["item"],dimension=task["dimension"],attempts=prior+[{"correct":False}],allowed_variant_ids=allowed)
+                context=SelectionContext(version_id=task["version"],item_id=task["item"],dimension=task["dimension"],language=public.get("language","ta"),attempts=prior+[{"correct":False}],allowed_variant_ids=allowed)
                 selected=SelectionDecision.model_validate(await asyncio.wait_for(selector.select(context),timeout=2))
                 if selected.variant_id not in allowed: raise ValueError("disallowed variant")
                 decision,mode=selected.variant_id,selected.mode

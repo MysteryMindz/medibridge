@@ -139,3 +139,15 @@ def test_candidate_cli_never_overwrites_review(tmp_path):
     main([str(source),str(wav),str(output)])
     assert json.loads(output.read_text(encoding="utf-8"))["review_status"] == "pending"
     with pytest.raises(FileExistsError): main([str(source),str(wav),str(output)])
+
+def test_english_speech_preserves_language_and_pending_review():
+    import dataclasses
+    english=dataclasses.replace(request(),language='en',script='Show one dot in this exercise.')
+    def handler(http_request):
+        body=json.loads(http_request.content)
+        assert body['language_code']=='en'
+        assert body['text']==english.script
+        return httpx.Response(200,content=b'\0\0'*100,headers={'character-cost':'15','request-id':'fictional-test'})
+    data,manifest=run(ElevenLabsSpeech('fake',transport=httpx.MockTransport(handler)).synthesize(english))
+    assert manifest['language']=='en' and manifest['review_status']=='pending'
+    assert manifest['provider_reported_character_cost']==15
