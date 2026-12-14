@@ -1,3 +1,4 @@
+import { Mark } from '../app/Landing';
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../app/api';
 import type {components} from '../generated/api';
@@ -125,12 +126,12 @@ export function Patient(){
    await start(cue.dimension);
  }
  const occurrences=item?.occurrences.filter(o=>o.startsWith(today(plan!.timezone)))??[];
- return <main className="patient" aria-label="Fictional medication plan demonstration"><header><span aria-hidden="true">✚</span>{token&&<><button aria-label="Refresh active plan" disabled={busy} onClick={()=>void perform(()=>load(),true)}>↻</button><button aria-label="End session" disabled={busy} onClick={()=>{reference.current.clear();reset();locked.current=false;setReferenceOnly(false);setObservations([]);setDismissedKeys([]);setCueEnabled(false);setLanguage('en');setLanguageMenu(false);setToken('');setCredential('');setPlan(null)}}>⇥</button></>}</header>
+ return <main className="patient" aria-label="Fictional medication plan demonstration"><header><Mark/>{token&&<><button aria-label="Refresh active plan" disabled={busy} onClick={()=>void perform(()=>load(),true)}>↻</button><button aria-label="End session" disabled={busy} onClick={()=>{reference.current.clear();reset();locked.current=false;setReferenceOnly(false);setObservations([]);setDismissedKeys([]);setCueEnabled(false);setLanguage('en');setLanguageMenu(false);setToken('');setCredential('');setPlan(null)}}>⇥</button></>}</header>
  {referenceOnly&&plan?<section className="patient-card offline-reference" aria-label={expired?'Offline reference expired':'Previously approved reference only. Connect and refresh before acting.'}>
  <span className="large-icon" aria-hidden="true">⚠ ◷</span>
  {!expired&&<div aria-label="Previously approved package symbols">{plan.items.map(i=><span className="package-shape" key={i.item_id} aria-label={`Saved package ${i.symbol}`}>{shapes[i.symbol]??'◇'}</span>)}</div>}
  <button aria-label="Reconnect and check current plan" disabled={busy} onClick={()=>void perform(()=>load(),true)}>↻</button>
- </section>:!plan?<section className="patient-card"><span className="large-icon" aria-hidden="true">🔑</span><input aria-label="Patient credential" disabled={busy} type="password" autoComplete="off" value={credential} onChange={e=>setCredential(e.target.value)}/><button aria-label="Open plan" disabled={busy||!credential} onClick={()=>void perform(()=>load(credential),true)}>→</button></section>:<>
+ </section>:!plan?<section className="patient-card"><svg className="key-icon" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#ffe6ae"/><g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round"><circle cx="61" cy="38" r="16"/><path d="M50 50 27 73m4-4 7 7m2-16 6 6"/></g></svg><input aria-label="Patient credential" disabled={busy} type="password" autoComplete="off" value={credential} onChange={e=>setCredential(e.target.value)}/><button aria-label="Open plan" disabled={busy||!credential} onClick={()=>void perform(()=>load(credential),true)}>→</button></section>:<>
  <nav aria-label="Choose package">{plan.items.map((i,n)=><button disabled={busy} aria-label={`Package ${i.symbol}`} aria-pressed={index===n} key={i.item_id} onClick={()=>{reset();setIndex(n)}}>{shapes[i.symbol]??'◇'}{Boolean(changed[i.item_id]?.length)&&<span aria-label="Plan changed">↻</span>}</button>)}</nav>
  <div className="patient-actions">
  <button aria-label={`Choose audio language: ${languages[language].label}`} aria-expanded={languageMenu} disabled={busy} onClick={()=>{setLanguageMenu(v=>!v);announceLanguage(language)}}>🌐 {languages[language].icon}</button>

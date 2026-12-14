@@ -1,0 +1,2 @@
+# MediBridge visual language
+Use deep pine ink, porcelain surfaces, a warm yellow sun and teal actions. A double arch connects the brand to the bridge in the illustration. Bold humanist headings pair with editorial italic emphasis on the entry page only. Keep the workspaces quiet, with clear field boundaries and generous touch targets. Use a brief entrance and direct interaction feedback. Keep motion optional and never animate the position of a patient choice during a task.

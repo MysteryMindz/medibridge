@@ -1,0 +1,2 @@
+# MediBridge
+The entry page helps a presenter or care team choose a workspace in a fictional demonstration. Reviewers need to see uncertainty before approval. Patients may rely on symbols and listening alone. Keep the entire patient route wordless, including errors. Caregivers need to distinguish a request for help from a self-report. Never suggest that a scan proves ingestion. Assume a phone for patient use and either phone or laptop for the other roles. Preserve offline rehearsal and reduced motion.
