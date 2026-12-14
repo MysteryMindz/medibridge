@@ -32,3 +32,25 @@ Updated 14 December 2026.
   phone/browser interaction or full B/C patient flow verified. T11/T20 still blocked
   on B and review/rehearsal. No release tag or merge performed.
 - A/C changes are grouped for review. The existing Windows checkout was not modified.
+
+## Isolated offline rehearsal command — 14 December 2026
+
+New `scripts/rehearse.py` provides four novice-oriented commands:
+
+- `check`: read-only Python dependency and built frontend asset checks; flags remote,
+  missing and escaping asset references. It does not install, download or call providers.
+- `prepare [NEW_DIRECTORY]`: creates three fictional scoped session credentials and
+  an empty database in a new isolated directory. Defaults to ignored `.local/`;
+  refuses all existing directories and non-ignored locations inside the repo.
+- `serve DIRECTORY`: accepts only a marked fictional rehearsal directory, strips
+  provider-key configuration and serves loopback only. Credentials are not printed.
+- `backup DIRECTORY`: creates a distinct, integrity-checked SQLite snapshot without
+  overwriting, resetting or selecting the default application database.
+
+Verification: six new isolated tests passed. TypeScript/Vite build and actual
+`check` passed. Fresh-directory CLI prepare → serve → backup smoke passed; patient
+HTML returned 200 and health remained manual even with an inherited fake provider
+key. All child servers were stopped. This does not supply audio, clinical review,
+physical-phone verification or a production deployment. The existing user database
+and Windows checkout were not touched. Parent integrates/publishes this small delta;
+no release tag or merge was made here.

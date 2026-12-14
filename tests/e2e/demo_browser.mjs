@@ -59,6 +59,14 @@ try{
   await p.getByLabel('Reviewer credential',{exact:true}).fill('reviewer');
   await button('Connect workspace').click();
   await p.getByRole('heading',{name:'Review Tamil audio'}).waitFor();
+  await button('Generate package label').first().click();
+  await p.getByText('Manual tag fallback',{exact:true}).click();
+  const manualCode=p.getByRole('textbox',{name:'Fictional package tag code'});
+  await manualCode.waitFor();
+  assert.match(await manualCode.inputValue(),/^[A-Za-z0-9_-]{32,128}$/);
+  assert.equal(await manualCode.getAttribute('readonly'),'');
+  assert.ok(!p.url().includes(await manualCode.inputValue()));
+
   const clip=Buffer.alloc(1644);
   clip.write('RIFF',0);clip.writeUInt32LE(1636,4);clip.write('WAVEfmt ',8);
   clip.writeUInt32LE(16,16);clip.writeUInt16LE(1,20);clip.writeUInt16LE(1,22);

@@ -32,3 +32,9 @@ Added `backend/tests/providers/test_release_boundaries.py` with 11 API-level syn
 Baseline evaluation found 8 passing cases and 3 failures of the same unavailable-audio candidate bug: an approved variant referencing an absent or incorrectly scoped stored asset remained selectable. The integration branch excludes these invalid assets from patient and selector results. After the scoped reads and post-selector recheck, all 11 cases passed (0 failed or skipped).
 
 Reproduce with `python evaluation/release_boundaries.py`. It runs pytest, emits actual per-case results/denominators/elapsed suite time and exits nonzero for failures or no cases. This is not a model benchmark, patient study, clinical evidence or network latency measurement. No live provider calls, training, costs or recruitment.
+
+## Operator rehearsal follow-up
+
+Added `evaluation/gemini_rehearsal.py`, mock-only tests in `backend/tests/providers/test_gemini_rehearsal.py`, and `docs/PROVIDER_REHEARSAL.md`. Offline is default and ignores environment keys; live requires two explicit flags plus authorized key/model and sends only a generated fictional PNG. One request, no retries, bounded timeout, sanitized summary, no database write/publication, mandatory review retained. Tamil review checklist supplied without review claims.
+
+Verified in isolated copy: 8 new tests passed; actual default CLI returned offline_mock, zero provider requests, review_gate_present=true, published=false. No live request was made. Live account/model/quota behavior and human Tamil/phone review remain operator gates.
