@@ -1,0 +1,21 @@
+# Explanation selection experiment v1
+
+All examples are fictional. Labels are proposed by a deterministic policy. No human review, training, or patient evaluation is implied. The experiment asks whether a model can map error categories to explanation strategies. The current runtime lacks these detailed observations and typed candidates. Keep rules active. The older selector_export.py targets a separate ID-only format.
+
+## Human review
+
+Use review.csv before looking at the labels. It contains 30 development and training examples. For each row read input, enter one candidate ID or HELP in reviewer_choice, explain why in reason, and enter a reviewer alias. Save a separate copy so regeneration cannot erase work. A second developer should independently propose difficult cases, including ambiguous observations and incompatible controls.
+
+- Assume each supplied candidate has already passed version, language, audio and exercise checks. Never repeat a used ID. A retired ID is no longer available.
+- At three failures or without a useful unused cue choose HELP. Otherwise prefer a matching strategy, then general. If the rule seems inappropriate, flag it in reason. Do not infer a diagnosis from a wrong tap.
+- Quantity strategies cover counting, control operation and grouping. Package strategies cover outline, corners and location. Time strategies cover part of day, clock hands and combining slots.
+- Inspect the error grouping in build_selector.py after blind review. Check especially overlapping reasons, repeated mistakes, and whether another cue of the same type actually teaches differently. Reconcile disagreements before training. Sample review does not validate all rows.
+- Separately have fluent listeners check the actual English and Tamil recordings, including the retry controls. This dataset contains language codes and English feature names only.
+
+## Reproducibility and limitations
+
+Run python evaluation/check_selector.py from the repository root. The builder regenerates the checked-in files and replaces the blank worksheet. Families group an error and history profile across candidate inventories and languages. Error categories recur across splits. These splits measure new combinations, not new patients or entirely unseen error types. The examples use 30 error categories and six history profiles. The 1800 rows include paired language contexts and inventory variations. HELP frequency differs across splits. Test labels have been used for automated validation and a baseline comparison. Reserve a new independent set for any claims beyond this synthetic task.
+
+Only train.jsonl is a candidate for private instruction training using prompt and completion. Keep dev and test external. First-unused agreement with proposed labels on test was 186/300. This simple baseline uses input order, unlike the production registry which favors retry clips. A deterministic strategy lookup can reproduce these labels by design. No evidence yet favors a trained model. Never let generated output override a server check or change treatment.
+
+The first account has 1250 sponsor credits reported by its owner. No paid overage or second account use. Verify a covered quote or enforceable sponsor-only limit before launching a single iteration. No data uploaded.
