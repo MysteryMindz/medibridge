@@ -361,6 +361,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviewer/plans/{version_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Instruction Evidence */
+        get: operations["instruction_evidence_api_v1_reviewer_plans__version_id__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teachback/tasks": {
         parameters: {
             query?: never;
@@ -617,6 +634,12 @@ export interface components {
             provider_fallback: boolean;
             /** Observed At */
             observed_at: string;
+            /**
+             * Interaction Mode
+             * @default construct
+             * @enum {string}
+             */
+            interaction_mode: "construct" | "select_objects";
         };
         /** BindingView */
         BindingView: {
@@ -939,6 +962,12 @@ export interface components {
             attempt_number: number;
             /** Instruction Slot */
             instruction_slot?: number | null;
+            /**
+             * Interaction Mode
+             * @default construct
+             * @enum {string}
+             */
+            interaction_mode: "construct" | "select_objects";
         };
         /** Validation */
         Validation: {
@@ -1678,6 +1707,39 @@ export interface operations {
                 "application/json": components["schemas"]["ResolveHelp"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instruction_evidence_api_v1_reviewer_plans__version_id__evidence_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

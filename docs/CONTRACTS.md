@@ -70,3 +70,5 @@ Selection must reject an ID from another item/language/version, malformed data, 
 Initial error codes: REVIEW_REQUIRED, UNSUPPORTED_REGIMEN, VERSION_CONFLICT, PLAN_REVOKED, WRONG_PACKAGE, UNKNOWN_TAG, TAG_REVOKED, VALIDATION_EXPIRED, HELP_REQUIRED, PROVIDER_UNAVAILABLE, AUTH_REQUIRED, FORBIDDEN, IDEMPOTENCY_CONFLICT.
 
 T01 fixtures must cover complete draft, unresolved quantity, valid plan, wrong tag, stale version, invalid selector and unavailable audio. Schema changes require A + affected owner review, fixtures and migration together. Additive changes preferred; no breaking changes immediately before demo.
+
+Laptop additive contract update: TaskView and AttemptView expose interaction_mode (construct or select_objects, default construct). Selection format does not alter the approved quantity or attempt budget. GET /reviewer/plans/{version_id}/evidence is reviewer-only, active-version scoped and read-only; returns existing source/review/variant/attempt records. No new authority is granted to clients.

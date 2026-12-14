@@ -54,3 +54,12 @@ key. All child servers were stopped. This does not supply audio, clinical review
 physical-phone verification or a production deployment. The existing user database
 and Windows checkout were not touched. Parent integrates/publishes this small delta;
 no release tag or merge was made here.
+
+## Laptop continuation — 14 December 2026
+- Branch: review/laptop-rehearsal, based on advanced a186136. Existing laptop .local databases and credentials preserved; no local source work was discarded.
+- Windows fixture decoding fix 1858e0b; added pinned tzdata because Windows rehearsal could not resolve Asia/Kolkata.
+- Added reviewer-only active-version evidence: source reference, approval identity/time/hash, item clarification, approved scripts and observed attempts. No source bounding boxes or independent clinical validation claimed.
+- Quantity practice now offers object selection after a successful constructive answer. It uses the existing three-attempt budget and same server-authoritative quantity. Recorded interaction mode distinguishes formats; no learning improvement claimed.
+- Changed-instruction indicators acknowledge successful checks in the current browser session and reset on version changes. They do not authorize treatment or replace backend version enforcement.
+- Evidence: 89 backend tests, 12 patient utility tests, TypeScript/Vite build passed. Generated contracts updated. Chromium 390px exercised alternate quantity format, wordlessness, wrong/right QR, offline block, idempotent self-report and caregiver evidence. Separate actual reviewer manual-entry approval and version-isolated evidence check passed.
+- Browser fixture audio is silence and mock recognition only. Live Gemini, fluent Tamil clips, physical phone, HTTPS origin and final presenter recording remain unverified. No paid calls, training, public deployment, main merge or release tag.

@@ -31,6 +31,9 @@ def task(body: TaskInput, request: Request, who=Depends(identity)):
         public={"task_id":identifier,**body.model_dump(),"layout_seed":secrets.randbelow(100000),"options":[],"attempt_number":len(prior)+1}
         if body.dimension=="quantity":
             expected={"quantity":item["quantity"]}
+            # A second format only after observed success, within the same attempt budget.
+            if any(a.get("correct") is True for a in prior):
+                public["interaction_mode"]="select_objects"
         else:
             options=[]
             if body.dimension=="package":
@@ -97,7 +100,7 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
                 decision,mode=selected.variant_id,selected.mode
             except Exception:
                 provider_fallback=True
-    data={"task_id":body.task_id,"version_id":task["version"],"item_id":task["item"],"dimension":task["dimension"],"correct":correct,"attempt_number":len(prior)+1,"action":"passed" if correct else "explain" if decision else "help","variant_id":decision,"policy_mode":mode,"provider_fallback":provider_fallback,"observed_at":now(request).isoformat()}
+    data={"task_id":body.task_id,"version_id":task["version"],"item_id":task["item"],"dimension":task["dimension"],"correct":correct,"attempt_number":len(prior)+1,"action":"passed" if correct else "explain" if decision else "help","variant_id":decision,"policy_mode":mode,"provider_fallback":provider_fallback,"observed_at":now(request).isoformat(),"interaction_mode":public.get("interaction_mode","construct")}
     with request.app.state.database.transaction() as db:
         current(db,who,task["version"])
         old=db.execute("SELECT * FROM attempts WHERE task=?",(body.task_id,)).fetchone()

@@ -59,6 +59,12 @@ try{
   await button('Add one object').click();
   await button('Check answer').click();
   await p.getByRole('status',{name:'Check passed'}).waitFor();await check('passed');
+  await button('Check quantity using another format').click();
+  await button('Select object position 4').click();
+  await check('alternate quantity format');
+  await button('Check answer').click();
+  await p.getByRole('status',{name:'Check passed'}).waitFor();
+  assert.equal(await button('Check quantity using another format').count(),0);
   await p.context().setOffline(true);
   await p.getByRole('region',{name:'Previously approved reference only. Connect and refresh before acting.'}).waitFor();
   assert.equal(await button('Validate package association').count(),0);
@@ -160,6 +166,8 @@ try{
   await p.getByLabel('Reviewer credential',{exact:true}).fill('reviewer');
   await button('Connect workspace').click();
   await p.getByRole('heading',{name:'Review Tamil audio'}).waitFor();
+  await button('Inspect instruction evidence').click();
+  await p.getByText(/object selection/).waitFor();
   await button('Generate package label').first().click();
   await p.getByText('Manual tag fallback',{exact:true}).click();
   const manualCode=p.getByRole('textbox',{name:'Fictional package tag code'});

@@ -87,6 +87,7 @@ class TaskView(Model):
     options: list[TaskOption]
     attempt_number: int
     instruction_slot: int | None = None
+    interaction_mode: Literal["construct", "select_objects"] = "construct"
 
 
 class AttemptView(Model):
@@ -101,3 +102,4 @@ class AttemptView(Model):
     policy_mode: str
     provider_fallback: bool
     observed_at: str
+    interaction_mode: Literal["construct", "select_objects"] = "construct"

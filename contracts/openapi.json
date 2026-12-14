@@ -962,6 +962,55 @@
         }
       }
     },
+    "/api/v1/reviewer/plans/{version_id}/evidence": {
+      "get": {
+        "summary": "Instruction Evidence",
+        "operationId": "instruction_evidence_api_v1_reviewer_plans__version_id__evidence_get",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teachback/tasks": {
       "post": {
         "summary": "Task",
@@ -1846,6 +1895,15 @@
           "observed_at": {
             "type": "string",
             "title": "Observed At"
+          },
+          "interaction_mode": {
+            "type": "string",
+            "enum": [
+              "construct",
+              "select_objects"
+            ],
+            "title": "Interaction Mode",
+            "default": "construct"
           }
         },
         "additionalProperties": false,
@@ -2832,6 +2890,15 @@
               }
             ],
             "title": "Instruction Slot"
+          },
+          "interaction_mode": {
+            "type": "string",
+            "enum": [
+              "construct",
+              "select_objects"
+            ],
+            "title": "Interaction Mode",
+            "default": "construct"
           }
         },
         "additionalProperties": false,

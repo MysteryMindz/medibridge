@@ -249,3 +249,23 @@ def resolve_help(help_id: str, body: ResolveHelp, request: Request, who=Depends(
         db.execute("UPDATE help_requests SET resolved=? WHERE id=?",(now(request).isoformat(),help_id))
         event(db,who,"HELP_RESOLVED",help_id,now(request))
         return result(request,{"resolved":True})
+
+
+@router.get("/reviewer/plans/{version_id}/evidence", response_model=Envelope)
+def instruction_evidence(version_id: str, request: Request, who=Depends(identity)):
+    require(who,"reviewer")
+    with request.app.state.database.transaction() as db:
+        plan=current(db,who,version_id)
+        items=[]
+        for item in plan["items"]:
+            variants=[json.loads(row["data"]) for row in db.execute(
+                "SELECT data FROM variants WHERE patient=? AND version=? AND item=? AND approved=1",
+                (who["patient_id"],version_id,item["item_id"]))]
+            attempts=[json.loads(row["result"]) for row in db.execute(
+                "SELECT result FROM attempts WHERE patient=? AND version=? AND item=? ORDER BY rowid",
+                (who["patient_id"],version_id,item["item_id"]))]
+            items.append({"item_id":item["item_id"],"evidence":item.get("evidence"),
+                          "variants":variants,"attempts":attempts})
+        return result(request,{"version_id":version_id,"source_reference":plan["source_reference"],
+            "reviewer":plan["reviewer"],"approved_at":plan["approved_at"],
+            "content_hash":plan["content_hash"],"items":items})

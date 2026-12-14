@@ -30,3 +30,5 @@ A owns this file. B/C report through their status files and PRs. Developer A fou
 Optional tasks are not automatically authorized work: delayed recall experiment, additional reviewed language, reference-only offline cache. Pull one only after core release gates pass and record a scoped task here.
 
 Remote repository exists; planning package publication is recorded in the delivery report. Teammate access and branch-protection configuration are not assumed complete.
+
+14 December laptop milestone: alternate-format quantity practice and reviewer instruction evidence implemented on review/laptop-rehearsal. 89 backend and 12 patient utility tests plus Chromium flow passed. These increments do not close T09/T19/T20/T21 human/audio/device/release gates; T14 remains unstarted. See docs/LAPTOP_HANDOFF.md and docs/status/A.md.
