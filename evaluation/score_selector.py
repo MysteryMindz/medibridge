@@ -4,7 +4,10 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
-from build_selector import ROOT, PROMPT
+if __package__:
+    from .build_selector import ROOT, PROMPT
+else:
+    from build_selector import ROOT, PROMPT
 
 
 def score(predictions, split):
