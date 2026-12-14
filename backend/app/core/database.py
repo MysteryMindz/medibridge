@@ -9,6 +9,8 @@ class Database:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with self.transaction() as db:
             db.executescript('''
+            CREATE TABLE IF NOT EXISTS appearance_references (binding TEXT PRIMARY KEY, revision TEXT NOT NULL, fingerprint TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS appearance_checks (validation TEXT PRIMARY KEY, revision TEXT NOT NULL, consistent INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, patient TEXT NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL, hash TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS variants (id TEXT PRIMARY KEY, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, dimension TEXT NOT NULL, language TEXT NOT NULL, audio TEXT NOT NULL, approved INTEGER NOT NULL, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, patient TEXT NOT NULL, version TEXT NOT NULL, item TEXT NOT NULL, dimension TEXT NOT NULL, public TEXT NOT NULL, expected TEXT NOT NULL, at TEXT NOT NULL);

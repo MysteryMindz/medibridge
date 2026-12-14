@@ -124,3 +124,37 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             db.execute("INSERT INTO help_requests VALUES(?,?,?,?,?,NULL)",(identifier,who["patient_id"],task["version"],pack(help_data),now(request).isoformat()))
             event(db,who,"HELP_REQUESTED",identifier,now(request))
         return result(request,data)
+
+
+def recall_eligibility(success_times, checked_at):
+    """Read-only readiness; does not grant a task or reset practice budgets."""
+    from datetime import datetime, timedelta
+    valid = []
+    for value in success_times:
+        try:
+            timestamp = datetime.fromisoformat(value)
+            if timestamp.tzinfo is not None and timestamp <= checked_at:
+                valid.append(timestamp)
+        except (ValueError, TypeError):
+            continue
+    eligible_at = min(valid) + timedelta(minutes=20) if valid else None
+    eligible = eligible_at is not None and checked_at >= eligible_at
+    return {"eligible": eligible, "reason": "eligible" if eligible else "waiting" if eligible_at else "no_success",
+            "eligible_at": eligible_at.isoformat() if eligible_at else None,
+            "delay_minutes": 20, "challenge_available": False}
+
+
+@router.post("/teachback/recall-status")
+def recall_status(body: TaskInput, request: Request, who=Depends(identity)):
+    require(who, "patient")
+    with request.app.state.database.transaction() as db:
+        plan = current(db, who, body.version_id)
+        item_in(plan, body.item_id)
+        rows = db.execute("""SELECT a.result FROM attempts a JOIN tasks t ON t.id=a.task
+            AND t.patient=a.patient AND t.version=a.version AND t.item=a.item AND t.dimension=a.dimension
+            WHERE a.patient=? AND a.version=? AND a.item=? AND a.dimension=?
+            AND json_extract(t.public,'$.language')=?""",
+            (who["patient_id"], body.version_id, body.item_id, body.dimension, body.language))
+        records = [json.loads(row["result"]) for row in rows]
+        times = [r.get("observed_at") for r in records if r.get("correct") is True]
+        return result(request, recall_eligibility(times, now(request)))

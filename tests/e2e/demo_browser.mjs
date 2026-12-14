@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path';
 const base=process.env.MB_SMOKE_ORIGIN??'http://127.0.0.1:8000';
 if (!['127.0.0.1','localhost'].includes(new URL(base).hostname)) throw Error('Fictional smoke test must run on loopback');
 if (!process.env.MB_SMOKE_FIXTURE) throw Error('Set MB_SMOKE_FIXTURE to the fresh synthetic smoke.json');
-const {tag}=JSON.parse(await readFile(process.env.MB_SMOKE_FIXTURE,'utf8'));
+const {tag,appearance}=JSON.parse(await readFile(process.env.MB_SMOKE_FIXTURE,'utf8'));
 const browser=await pw.launch({executablePath:process.env.MB_CHROMIUM_EXECUTABLE||undefined,args:['--autoplay-policy=no-user-gesture-required'],headless:true});
 try{
   const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -124,6 +124,22 @@ try{
   await check('local frame decoder');
 
   await button('Validate package association').click();
+  if(appearance){
+    const compare=button('Compare photo with the reviewed fictional reference');
+    await compare.waitFor();
+    assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
+    const photo=p.getByLabel('Package appearance photo',{exact:true});
+    const wrong=p.waitForResponse(r=>r.url().includes('/patient/package-appearance/'));
+    await photo.setInputFiles(join(fixtures,'different.png'));
+    assert.equal((await wrong).status(),200);
+    await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
+    assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
+    const right=p.waitForResponse(r=>r.url().includes('/patient/package-appearance/'));
+    await photo.setInputFiles(join(fixtures,'reference.png'));
+    assert.equal((await right).status(),200);
+    await p.getByRole('button',{name:/Record patient self-report/}).waitFor();
+    await check('appearance check');
+  }
   let retryKey='';
   await p.route('**/api/v1/reports',async route=>{retryKey=route.request().headers()['idempotency-key'];await route.abort();},{times:1});
   await p.getByRole('button',{name:/Record patient self-report/}).click();

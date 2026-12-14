@@ -262,6 +262,11 @@ def report(body: ReportInput, request: Request, idempotency_key: str = Header(mi
             raise Failure('WRONG_PACKAGE')
         binding = db.execute('SELECT * FROM bindings WHERE id=?',(proof['binding'],)).fetchone()
         check_binding(db,who,binding,body.version_id,body.item_id)
+        reference = db.execute('SELECT revision FROM appearance_references WHERE binding=?',(binding['id'],)).fetchone()
+        if reference:
+            visual = db.execute('SELECT * FROM appearance_checks WHERE validation=?',(proof['id'],)).fetchone()
+            if not visual or not visual['consistent'] or visual['revision'] != reference['revision']:
+                raise Failure('APPEARANCE_UNCERTAIN')
         saved = db.execute('SELECT * FROM reports WHERE patient=? AND version=? AND item=? AND occurrence=?',(who['patient_id'],body.version_id,body.item_id,body.occurrence_id)).fetchone()
         if saved:
             data=json.loads(saved['data'])
