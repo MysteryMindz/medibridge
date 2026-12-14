@@ -23,6 +23,193 @@
         }
       }
     },
+    "/api/v1/caregiver/intelligence": {
+      "get": {
+        "summary": "Intelligence",
+        "operationId": "intelligence_api_v1_caregiver_intelligence_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviewer/package-appearance/{binding_id}": {
+      "post": {
+        "summary": "Enroll",
+        "operationId": "enroll_api_v1_reviewer_package_appearance__binding_id__post",
+        "parameters": [
+          {
+            "name": "binding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Binding Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/package-appearance/{validation_id}": {
+      "post": {
+        "summary": "Compare",
+        "operationId": "compare_api_v1_patient_package_appearance__validation_id__post",
+        "parameters": [
+          {
+            "name": "validation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Validation Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/appearance/{validation_id}": {
+      "get": {
+        "summary": "Reference Status",
+        "operationId": "reference_status_api_v1_packages_appearance__validation_id__get",
+        "parameters": [
+          {
+            "name": "validation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Validation Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/session": {
       "get": {
         "summary": "Session",
@@ -875,6 +1062,54 @@
         }
       }
     },
+    "/api/v1/teachback/recall-status": {
+      "post": {
+        "summary": "Recall Status",
+        "operationId": "recall_status_api_v1_teachback_recall_status_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/drafts": {
       "post": {
         "summary": "Create Draft",
@@ -1119,6 +1354,23 @@
         "summary": "Patient Plan",
         "operationId": "patient_plan_api_v1_patient_plan_get",
         "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ta",
+                "en",
+                "hi",
+                "te",
+                "ml"
+              ],
+              "type": "string",
+              "default": "ta",
+              "title": "Language"
+            }
+          },
           {
             "name": "authorization",
             "in": "header",
@@ -2472,7 +2724,13 @@
           },
           "language": {
             "type": "string",
-            "const": "ta",
+            "enum": [
+              "ta",
+              "en",
+              "hi",
+              "te",
+              "ml"
+            ],
             "title": "Language",
             "default": "ta"
           }
@@ -2701,7 +2959,13 @@
           },
           "language": {
             "type": "string",
-            "const": "ta",
+            "enum": [
+              "ta",
+              "en",
+              "hi",
+              "te",
+              "ml"
+            ],
             "title": "Language",
             "default": "ta"
           },

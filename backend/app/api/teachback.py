@@ -25,7 +25,7 @@ def task(body: TaskInput, request: Request, who=Depends(identity)):
         item=item_in(plan,body.item_id)
         prior=history(db,who["patient_id"],body.version_id,body.item_id,body.dimension)
         if len(prior)>=3: raise Failure("HELP_REQUIRED")
-        pending=db.execute("SELECT * FROM tasks WHERE patient=? AND version=? AND item=? AND dimension=? AND id NOT IN (SELECT task FROM attempts)",(who["patient_id"],body.version_id,body.item_id,body.dimension)).fetchone()
+        pending=db.execute("SELECT * FROM tasks WHERE patient=? AND version=? AND item=? AND dimension=? AND json_extract(public,'$.language')=? AND id NOT IN (SELECT task FROM attempts)",(who["patient_id"],body.version_id,body.item_id,body.dimension,body.language)).fetchone()
         if pending: return result(request,json.loads(pending["public"]))
         identifier=secrets.token_urlsafe(18)
         public={"task_id":identifier,**body.model_dump(),"layout_seed":secrets.randbelow(100000),"options":[],"attempt_number":len(prior)+1}
@@ -104,6 +104,11 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         if old:
             if old["submitted"]!=submitted: raise Failure("ATTEMPT_CONFLICT")
             return result(request,json.loads(old["result"]))
+        # Language switching can create independent unanswered tasks, but cannot
+        # reset or bypass the single attempt budget for this version/dimension.
+        live_prior=history(db,who["patient_id"],task["version"],task["item"],task["dimension"])
+        if len(live_prior)!=len(prior):
+            raise Failure("HELP_REQUIRED" if len(live_prior)>=3 else "ATTEMPT_CONFLICT")
         # The selector ran outside this transaction. A damaged restore must not
         # offer a now-missing clip as a usable retry.
         if decision and not db.execute("""SELECT 1 FROM variants v JOIN assets a
@@ -119,3 +124,37 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             db.execute("INSERT INTO help_requests VALUES(?,?,?,?,?,NULL)",(identifier,who["patient_id"],task["version"],pack(help_data),now(request).isoformat()))
             event(db,who,"HELP_REQUESTED",identifier,now(request))
         return result(request,data)
+
+
+def recall_eligibility(success_times, checked_at):
+    """Read-only readiness; does not grant a task or reset practice budgets."""
+    from datetime import datetime, timedelta
+    valid = []
+    for value in success_times:
+        try:
+            timestamp = datetime.fromisoformat(value)
+            if timestamp.tzinfo is not None and timestamp <= checked_at:
+                valid.append(timestamp)
+        except (ValueError, TypeError):
+            continue
+    eligible_at = min(valid) + timedelta(minutes=20) if valid else None
+    eligible = eligible_at is not None and checked_at >= eligible_at
+    return {"eligible": eligible, "reason": "eligible" if eligible else "waiting" if eligible_at else "no_success",
+            "eligible_at": eligible_at.isoformat() if eligible_at else None,
+            "delay_minutes": 20, "challenge_available": False}
+
+
+@router.post("/teachback/recall-status")
+def recall_status(body: TaskInput, request: Request, who=Depends(identity)):
+    require(who, "patient")
+    with request.app.state.database.transaction() as db:
+        plan = current(db, who, body.version_id)
+        item_in(plan, body.item_id)
+        rows = db.execute("""SELECT a.result FROM attempts a JOIN tasks t ON t.id=a.task
+            AND t.patient=a.patient AND t.version=a.version AND t.item=a.item AND t.dimension=a.dimension
+            WHERE a.patient=? AND a.version=? AND a.item=? AND a.dimension=?
+            AND json_extract(t.public,'$.language')=?""",
+            (who["patient_id"], body.version_id, body.item_id, body.dimension, body.language))
+        records = [json.loads(row["result"]) for row in rows]
+        times = [r.get("observed_at") for r in records if r.get("correct") is True]
+        return result(request, recall_eligibility(times, now(request)))

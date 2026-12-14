@@ -19,8 +19,14 @@
       "type": "string"
     },
     "language": {
-      "const": "ta",
       "default": "ta",
+      "enum": [
+        "ta",
+        "en",
+        "hi",
+        "te",
+        "ml"
+      ],
       "title": "Language",
       "type": "string"
     }

@@ -3,6 +3,8 @@ from fastapi import FastAPI, Request
 from .core.models import Envelope
 from .core.database import Database
 from .api.workflow import router, Failure, event
+from .api.caregiver_intelligence import router as caregiver_intelligence_router
+from .api.appearance import router as appearance_router
 from .api.review import router as review_router
 from .api.teachback import router as teachback_router
 from fastapi.responses import JSONResponse
@@ -57,6 +59,8 @@ def create_app(database_path=None, sessions=None, clock=None, extractor=None, se
     def health(request: Request):
         return {"request_id": request.state.request_id, "data": {"status": "ok", **app.state.provider_status}}
 
+    app.include_router(caregiver_intelligence_router)
+    app.include_router(appearance_router)
     app.include_router(review_router)
     app.include_router(teachback_router)
     app.include_router(router)

@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path';
 const base=process.env.MB_SMOKE_ORIGIN??'http://127.0.0.1:8000';
 if (!['127.0.0.1','localhost'].includes(new URL(base).hostname)) throw Error('Fictional smoke test must run on loopback');
 if (!process.env.MB_SMOKE_FIXTURE) throw Error('Set MB_SMOKE_FIXTURE to the fresh synthetic smoke.json');
-const {tag}=JSON.parse(await readFile(process.env.MB_SMOKE_FIXTURE,'utf8'));
+const {tag,appearance}=JSON.parse(await readFile(process.env.MB_SMOKE_FIXTURE,'utf8'));
 const browser=await pw.launch({executablePath:process.env.MB_CHROMIUM_EXECUTABLE||undefined,args:['--autoplay-policy=no-user-gesture-required'],headless:true});
 try{
   const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -21,14 +21,56 @@ try{
   await check('login');
   await button('Open plan').click();
   await button('Practice quantity').waitFor();await check('plan');
+  // Verify the bounded voice routing with a fake device recognizer; never use a real language pack in CI.
+  await p.evaluate(()=>{
+    let calls=0;
+    class FixtureVoice {
+      processLocally=false;
+      static async available(options){return options.processLocally?'available':'unavailable';}
+      start(){if(!this.processLocally)throw Error('Remote recognizer is not allowed');this.onresult({results:[[{transcript:++calls===1?'Can I double the dose?':'எத்தனை?'}]]});}
+      abort(){}
+    }
+    Object.defineProperty(window,'SpeechRecognition',{value:FixtureVoice,configurable:true});
+  });
+  const voice=button('Ask for a reviewed explanation in Tamil');
+  await voice.click();
+  await button('Voice answer unavailable. Request human assistance.').waitFor();
+  const authorizedClip=p.waitForResponse(r=>r.url().includes('/api/v1/assets/')&&r.request().method()==='GET');
+  await voice.click();
+  assert.equal((await authorizedClip).status(),200);
+  await button('Choose audio language: Tamil').click();
+  await button('English').click();
+  await button('Choose audio language: English').waitFor();
+  assert.equal(await p.getByRole('button',{name:/Replay reviewed audio/}).count(),0);
+  await check('no substitute for unavailable English clip');
+  await button('Choose audio language: English').click();
+  await button('Tamil').click();
+  await button('Choose audio language: Tamil').waitFor();
+
+  await button('Enable personal practice cues').click();
   await button('Practice quantity').click();
   await button('Add one object').click();await button('Add one object').click();
   await button('Check answer').click();
   await button('Try again with a fresh task').waitFor();await check('retry');
+  await button('Review quantity based on your practice').waitFor();
+  await button('Dismiss this practice cue').click();
+  assert.equal(await button('Review quantity based on your practice').count(),0);
   await button('Try again with a fresh task').click();
   await button('Add one object').click();
   await button('Check answer').click();
   await p.getByRole('status',{name:'Check passed'}).waitFor();await check('passed');
+  await p.context().setOffline(true);
+  await p.getByRole('region',{name:'Previously approved reference only. Connect and refresh before acting.'}).waitFor();
+  assert.equal(await button('Validate package association').count(),0);
+  assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
+  assert.equal(await button('Practice quantity').count(),0);
+  await check('offline status');
+  await p.context().setOffline(false);
+  // Connectivity alone must not restore report permissions.
+  assert.equal(await button('Validate package association').count(),0);
+  await button('Reconnect and check current plan').click();
+  await button('Practice quantity').waitFor();
+
   await button('Scan package QR').click();
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
   await check('camera-unavailable fallback');
@@ -82,6 +124,22 @@ try{
   await check('local frame decoder');
 
   await button('Validate package association').click();
+  if(appearance){
+    const compare=button('Compare photo with the reviewed fictional reference');
+    await compare.waitFor();
+    assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
+    const photo=p.getByLabel('Package appearance photo',{exact:true});
+    const wrong=p.waitForResponse(r=>r.url().includes('/patient/package-appearance/'));
+    await photo.setInputFiles(join(fixtures,'different.png'));
+    assert.equal((await wrong).status(),200);
+    await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
+    assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
+    const right=p.waitForResponse(r=>r.url().includes('/patient/package-appearance/'));
+    await photo.setInputFiles(join(fixtures,'reference.png'));
+    assert.equal((await right).status(),200);
+    await p.getByRole('button',{name:/Record patient self-report/}).waitFor();
+    await check('appearance check');
+  }
   let retryKey='';
   await p.route('**/api/v1/reports',async route=>{retryKey=route.request().headers()['idempotency-key'];await route.abort();},{times:1});
   await p.getByRole('button',{name:/Record patient self-report/}).click();
@@ -96,6 +154,8 @@ try{
   await p.getByLabel('Caregiver credential',{exact:true}).fill('caregiver');
   await button('Open caregiver view').click();
   await p.getByText(/patient self.report/i).first().waitFor();
+  await p.getByRole('heading',{name:'Comprehension evidence map'}).waitFor();
+  await p.getByRole('heading',{name:/Latest evidence timeline/}).waitFor();
   await p.goto(base+'/reviewer');
   await p.getByLabel('Reviewer credential',{exact:true}).fill('reviewer');
   await button('Connect workspace').click();

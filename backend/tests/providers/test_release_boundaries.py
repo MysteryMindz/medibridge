@@ -61,9 +61,9 @@ def scenario(tmp_path):
         yield c,version
 
 
-def test_wrong_language_cannot_enter_approved_registry(scenario):
+def test_unsupported_language_cannot_enter_approved_registry(scenario):
     c,version=scenario
-    result=variant(c,version,audio(c),language="en")
+    result=variant(c,version,audio(c),language="xx")
     assert result.status_code==422 and result.json()["code"]=="INVALID_REQUEST"
     plan=api(c,"GET","/patient/plan",role="patient").json()["data"]
     assert plan["items"][0]["explanation_variants"]==[]
