@@ -12,8 +12,8 @@ SPEC.loader.exec_module(m)
 
 
 def test_pack_matches_fictional_contract_and_distinct_scaffolds(tmp_path):
-    pack = json.loads((PACK / "cues.json").read_text())
-    item = json.loads((ROOT / pack["scenario"]).read_text())["items"][0]
+    pack = json.loads((PACK / "cues.json").read_text(encoding="utf-8"))
+    item = json.loads((ROOT / pack["scenario"]).read_text(encoding="utf-8"))["items"][0]
     assert pack["status"] == "unreviewed_draft"
     assert (pack["item_id"], pack["fixture_values"]) == (item["item_id"],
         {"symbol": item["symbol"], "quantity": item["quantity"], "time": item["times"][0]})
@@ -21,7 +21,7 @@ def test_pack_matches_fictional_contract_and_distinct_scaffolds(tmp_path):
     index = m.prepare("fictional-v1", output)
     assert len(index) == 6
     for cue in pack["cues"]:
-        request = AudioRequest(**json.loads((output / (cue["key"] + ".request.json")).read_text()))
+        request = AudioRequest(**json.loads((output / (cue["key"] + ".request.json")).read_text(encoding="utf-8")))
         request.validate()
         assert request.script == cue["script"] and cue["english"]
     for dimension in ["package", "quantity", "time"]:

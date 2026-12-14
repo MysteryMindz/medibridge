@@ -137,5 +137,5 @@ def test_candidate_cli_never_overwrites_review(tmp_path):
     source.write_text(json.dumps(request().__dict__))
     wav.write_bytes(wav_data())
     main([str(source),str(wav),str(output)])
-    assert json.loads(output.read_text())["review_status"] == "pending"
+    assert json.loads(output.read_text(encoding="utf-8"))["review_status"] == "pending"
     with pytest.raises(FileExistsError): main([str(source),str(wav),str(output)])
