@@ -24,7 +24,7 @@ def inspect(dataset):
         response.raise_for_status()
         info = response.json()
         print("Status",info["status"],"rows",info["row_count"])
-        if info["status"] != "ready":
+        if info["status"] not in {"ready", "succeeded"}:
             return 2
         result = client.get(url+"/download",params={"fileFormat":"jsonl"})
         result.raise_for_status()
