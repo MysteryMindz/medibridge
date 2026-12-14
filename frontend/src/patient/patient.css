@@ -2,3 +2,5 @@
 .patient .changed-dimension{border-style:dashed;border-color:#ad7715;background:#fff9df}
 /* Native filename text stays outside the wordless visual interface. */
 .patient-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.offline-reference{border:2px dashed #855b0f;background:#fff7df}
+.practice-cue{border:2px dashed #8d670a;border-radius:1rem;padding:.35rem}

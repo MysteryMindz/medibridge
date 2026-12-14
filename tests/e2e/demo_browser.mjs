@@ -21,14 +21,30 @@ try{
   await check('login');
   await button('Open plan').click();
   await button('Practice quantity').waitFor();await check('plan');
+  await button('Enable personal practice cues').click();
   await button('Practice quantity').click();
   await button('Add one object').click();await button('Add one object').click();
   await button('Check answer').click();
   await button('Try again with a fresh task').waitFor();await check('retry');
+  await button('Review quantity based on your practice').waitFor();
+  await button('Dismiss this practice cue').click();
+  assert.equal(await button('Review quantity based on your practice').count(),0);
   await button('Try again with a fresh task').click();
   await button('Add one object').click();
   await button('Check answer').click();
   await p.getByRole('status',{name:'Check passed'}).waitFor();await check('passed');
+  await p.context().setOffline(true);
+  await p.getByRole('region',{name:'Previously approved reference only. Connect and refresh before acting.'}).waitFor();
+  assert.equal(await button('Validate package association').count(),0);
+  assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
+  assert.equal(await button('Practice quantity').count(),0);
+  await check('offline status');
+  await p.context().setOffline(false);
+  // Connectivity alone must not restore report permissions.
+  assert.equal(await button('Validate package association').count(),0);
+  await button('Reconnect and check current plan').click();
+  await button('Practice quantity').waitFor();
+
   await button('Scan package QR').click();
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
   await check('camera-unavailable fallback');
@@ -96,6 +112,8 @@ try{
   await p.getByLabel('Caregiver credential',{exact:true}).fill('caregiver');
   await button('Open caregiver view').click();
   await p.getByText(/patient self.report/i).first().waitFor();
+  await p.getByRole('heading',{name:'Comprehension evidence map'}).waitFor();
+  await p.getByRole('heading',{name:/Latest evidence timeline/}).waitFor();
   await p.goto(base+'/reviewer');
   await p.getByLabel('Reviewer credential',{exact:true}).fill('reviewer');
   await button('Connect workspace').click();
