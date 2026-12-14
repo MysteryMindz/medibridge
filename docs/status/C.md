@@ -38,3 +38,11 @@ Reproduce with `python evaluation/release_boundaries.py`. It runs pytest, emits 
 Added `evaluation/gemini_rehearsal.py`, mock-only tests in `backend/tests/providers/test_gemini_rehearsal.py`, and `docs/PROVIDER_REHEARSAL.md`. Offline is default and ignores environment keys; live requires two explicit flags plus authorized key/model and sends only a generated fictional PNG. One request, no retries, bounded timeout, sanitized summary, no database write/publication, mandatory review retained. Tamil review checklist supplied without review claims.
 
 Verified in isolated copy: 8 new tests passed; actual default CLI returned offline_mock, zero provider requests, review_gate_present=true, published=false. No live request was made. Live account/model/quota behavior and human Tamil/phone review remain operator gates.
+
+## Fictional Tamil recording preparation
+
+Added `assets/audio/recording-pack/{cues.json,prepare.py,README.md}` and `backend/tests/providers/test_recording_pack.py`. Six UNREVIEWED draft Tamil cues with English glosses match the complete-draft fixture (circle/one/08:00): direct cue plus shape/count/clock scaffolds. Offline CLI creates scoped request JSONs and pending index in a new directory only; it does not record, synthesize, upload or approve audio. Existing candidate-manifest CLI remains the WAV validation route.
+
+Verified: two new tests pass; actual preparation CLI created six requests for explicitly fictional rehearsal version. All 37 provider tests passed. Reviewed source ordering: lexicographic variant IDs; first failed attempt01, second02, third help. Initial plan playback can already play01, so first failure could previously repeat it; documented rather than falsely claiming novel narration on every retry. Human Tamil review, actual recordings, target-phone listening, authenticated publication and clinical review remain unperformed. Analog-clock cue must be checked against actual UI before recording. No provider calls or payments.
+
+Final integration adds explicit reviewer clip purpose and prefers a distinct reviewed retry clip over the initial narration in the deterministic policy. Physical-device, fluent review and live provider checks remain open.

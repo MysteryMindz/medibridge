@@ -1,6 +1,7 @@
 import {chromium as pw} from 'playwright';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {dirname,join} from 'node:path';
 const base=process.env.MB_SMOKE_ORIGIN??'http://127.0.0.1:8000';
 if (!['127.0.0.1','localhost'].includes(new URL(base).hostname)) throw Error('Fictional smoke test must run on loopback');
 if (!process.env.MB_SMOKE_FIXTURE) throw Error('Set MB_SMOKE_FIXTURE to the fresh synthetic smoke.json');
@@ -32,14 +33,54 @@ try{
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
   await check('camera-unavailable fallback');
   await p.getByRole('button',{name:/Select scheduled occurrence/}).click();
-  await p.getByLabel('Package tag manual entry',{exact:true}).fill('x'.repeat(43));
+  const photo=p.getByLabel('Package QR image',{exact:true});
+  const fixtures=dirname(process.env.MB_SMOKE_FIXTURE);
+  const safeLocation=p.url();
+  const unexpectedUpload=[];
+  p.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/api/v1/assets'))unexpectedUpload.push(r.url());});
+  const tagField=p.getByLabel('Package tag manual entry',{exact:true});
+  await photo.setInputFiles(join(fixtures,'qr-url.png'));
+  await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
+  assert.equal(await tagField.inputValue(),'');
+  assert.equal(p.url(),safeLocation);
+  await check('unsafe QR payload');
+  await photo.setInputFiles(join(fixtures,'qr-unenrolled.png'));
+  await p.waitForFunction(()=>document.querySelector('[aria-label="Package tag manual entry"]')?.value==='X'.repeat(43));
+  assert.deepEqual(unexpectedUpload,[]);
   const rejected=p.waitForResponse(r=>r.url().endsWith('/packages/validate'));
   await button('Validate package association').click();
   assert.equal((await rejected).status(),409);
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
   assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
   await check('wrong tag');
-  await p.getByLabel('Package tag manual entry',{exact:true}).fill(tag);
+  await photo.setInputFiles(join(fixtures,'qr-package.png'));
+  await p.waitForFunction(expected=>document.querySelector('[aria-label="Package tag manual entry"]')?.value===expected,tag);
+  assert.deepEqual(unexpectedUpload,[]);
+  await check('photo QR');
+  // Supply a fixture stream only in the software test, not in the app.
+  const imageBytes=await readFile(join(fixtures,'qr-package.png'));
+  await p.evaluate(async data=>{
+    const image=new Image();
+    image.src='data:image/png;base64,'+data;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=400;canvas.height=400;
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('Cannot create fixture stream');
+    ctx.imageSmoothingEnabled=false;
+    const draw=()=>ctx.drawImage(image,0,0,400,400);
+    draw();
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+      const stream=canvas.captureStream(10);
+      const timer=setInterval(()=>{if(stream.getVideoTracks()[0]?.readyState==='ended')clearInterval(timer);else draw();},80);
+      draw();
+      return stream;
+    }});
+  },imageBytes.toString('base64'));
+  await button('Scan package QR').click();
+  await p.waitForFunction(expected=>document.querySelector('[aria-label="Package tag manual entry"]')?.value===expected,tag);
+  await check('local frame decoder');
+
   await button('Validate package association').click();
   let retryKey='';
   await p.route('**/api/v1/reports',async route=>{retryKey=route.request().headers()['idempotency-key'];await route.abort();},{times:1});
@@ -79,5 +120,5 @@ try{
   await button('Publish reviewed audio').click();
   await p.getByText('Reviewed Tamil explanation is available for this plan version.').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS: wordless patient plan/retry; camera fallback; wrong tag blocked; self-report retry and caregiver; reviewer approval gate.');
+  console.log('PASS: wordless patient plan/retry; local photo/frame QR and URL rejection; wrong tag blocked; self-report retry and caregiver; reviewer approval gate.');
 } finally{await browser.close();}

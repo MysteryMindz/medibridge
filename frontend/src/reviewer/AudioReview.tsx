@@ -8,6 +8,7 @@ type Dimension='package'|'quantity'|'time';
 export function AudioReview({plan,token}:{plan:Plan;token:string}) {
   const [item,setItem]=useState(plan.items[0]?.item_id??'');
   const [dimension,setDimension]=useState<Dimension>('package');
+  const [purpose,setPurpose]=useState<'base'|'retry'>('base');
   const [script,setScript]=useState('');
   const [clip,setClip]=useState<File|null>(null);
   const [url,setUrl]=useState('');
@@ -26,7 +27,7 @@ export function AudioReview({plan,token}:{plan:Plan;token:string}) {
   async function publish(){
     if(!clip||!reviewed||!script.trim()||!item||busy||published)return;
     if(clip.size>8*1024*1024){note('Choose a PCM WAV under 8 MB.');return;}
-    const variant=candidate||'reviewed-'+crypto.randomUUID();
+    const variant=candidate||('reviewed-'+crypto.randomUUID()+(purpose==='retry'?'-02-retry':'-01-base'));
     setCandidate(variant);setBusy(true);note('');
     try{
       const response=await fetch('/api/v1/assets',{
@@ -55,6 +56,9 @@ export function AudioReview({plan,token}:{plan:Plan;token:string}) {
         </select></label>
         <label>Explanation topic<select value={dimension} onChange={e=>{setDimension(e.target.value as Dimension);reset();}}>
           <option value="package">Package</option><option value="quantity">Quantity</option><option value="time">Time</option>
+        </select></label>
+        <label>When to play<select value={purpose} onChange={e=>{setPurpose(e.target.value as 'base'|'retry');reset();}}>
+          <option value="base">Initial explanation</option><option value="retry">Different cue after an incorrect answer</option>
         </select></label>
       </div>
       <label>Reviewed Tamil transcript<textarea value={script} rows={2} maxLength={2000} onChange={e=>{setScript(e.target.value);reset();}}/></label>

@@ -1,4 +1,5 @@
 import io,json,os,sys,wave
+import qrcode
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -28,4 +29,6 @@ with TestClient(create_app(root/"medibridge.db",sessions)) as c:
     assert asset.status_code==200,asset.text
     for dim in ["package","quantity","time"]:
         call("POST","/variants",{**scope,"dimension":dim,"variant_id":"fixture-"+dim,"script":"Synthetic silence for software test only; no Tamil content.","audio_asset_id":asset.json()["data"]["asset_id"],"confirmed":True})
+    for name,payload in [("qr-package",tag),("qr-unenrolled","X"*43),("qr-url","https://example.invalid/do-not-open")]:
+        qrcode.make(payload).save(root/(name+".png"))
     (root/"smoke.json").write_text(json.dumps({"tag":tag}))

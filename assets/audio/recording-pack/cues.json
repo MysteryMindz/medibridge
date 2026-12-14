@@ -1,0 +1,55 @@
+{
+  "status": "unreviewed_draft",
+  "scenario": "contracts/fixtures/complete-draft.json",
+  "item_id": "item-circle",
+  "language": "ta",
+  "fixture_values": {
+    "symbol": "circle",
+    "quantity": 1,
+    "time": "08:00"
+  },
+  "cues": [
+    {
+      "key": "package-01-base",
+      "dimension": "package",
+      "script": "வட்டக் குறியுள்ள பொட்டலத்தைத் தேர்ந்தெடுங்கள்.",
+      "english": "Select the package with the circle symbol.",
+      "strategy": "direct symbol naming"
+    },
+    {
+      "key": "package-02-retry",
+      "dimension": "package",
+      "script": "வட்டம் என்பது மூலைகள் இல்லாத வளைந்த வடிவம். அந்தக் குறியுள்ள பொட்டலத்தைக் காட்டுங்கள்.",
+      "english": "A circle is a curved shape without corners. Show the package with that symbol.",
+      "strategy": "shape description rather than just naming"
+    },
+    {
+      "key": "quantity-01-base",
+      "dimension": "quantity",
+      "script": "இந்தப் பயிற்சியில் ஒரு புள்ளியைக் காட்டுங்கள்.",
+      "english": "Show one dot in this exercise.",
+      "strategy": "direct fictional exercise quantity"
+    },
+    {
+      "key": "quantity-02-retry",
+      "dimension": "quantity",
+      "script": "புள்ளிகளை எண்ணிப் பாருங்கள். ஒரு புள்ளி மட்டும் தெரியும் வரை கூட்டல் அல்லது கழித்தல் பொத்தானைப் பயன்படுத்துங்கள்.",
+      "english": "Count the dots. Use plus or minus until only one dot is shown.",
+      "strategy": "counting scaffold"
+    },
+    {
+      "key": "time-01-base",
+      "dimension": "time",
+      "script": "காலை எட்டு மணியைக் காட்டும் கடிகாரத்தைத் தேர்ந்தெடுங்கள்.",
+      "english": "Select the clock showing eight in the morning.",
+      "strategy": "direct fictional exercise time"
+    },
+    {
+      "key": "time-02-retry",
+      "dimension": "time",
+      "script": "நீளமான முள் மேலேயும், குறுகிய முள் எட்டு மணியைக் காட்டியும் இருக்கும் கடிகாரத்தைப் பாருங்கள். இந்தப் பயிற்சியின் நேரம் காலை எட்டு மணி.",
+      "english": "Look for the clock with its long hand at the top and its short hand pointing to eight. This exercise's time is eight in the morning.",
+      "strategy": "analog clock scaffold; use only if rendered clocks have these hands"
+    }
+  ]
+}

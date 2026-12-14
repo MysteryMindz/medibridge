@@ -81,6 +81,8 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         seen={p.get("variant_id") for p in prior}
         variants=db.execute("SELECT v.id FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.dimension=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who["patient_id"],task["version"],task["item"],task["dimension"],public["language"]))
         allowed=[row["id"] for row in variants if row["id"] not in seen]
+        # Prefer a reviewed explanation the initial plan did not offer.
+        allowed.sort(key=lambda variant_id: not variant_id.endswith("-02-retry"))
     decision=None
     mode="rules"
     provider_fallback=False

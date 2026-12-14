@@ -28,3 +28,11 @@ integrated browser validation. No physical
 phone, live camera, fluent Tamil audio review, professional validation, or human
 usability claim. No fully reviewed audio means incomplete demo language coverage.
 No public deployment, release tag, push or merge from this worker.
+
+## Local QR compatibility follow-up (14 December 2026)
+- Added pinned jsqr 1.4.0 following the official https://github.com/cozmo/jsQR API. Bundled decoder is used when native BarcodeDetector is absent, cannot construct, rejects or exceeds a one-second detection timeout. No remote decoder/CDN.
+- Camera frames decode on a canvas capped at 1024px edge, at most one pass per 350ms interval; a 30-second watchdog stops tracks. Late results are discarded after stop/reset/unmount.
+- Added wordless image picker (accessible `Choose package QR image`, hidden input `Package QR image`). PNG/JPEG only, at most 5MiB; dimensions checked from headers before browser decode (8192px edge and 16 million pixels max), checked again after decode. Image load timeout 10 seconds; canvas and object URL cleaned up. Image bytes stay client-side, never uploaded or shown with filenames.
+- Starting camera/picker clears old tag, validation permit and report key. Only opaque URL-safe 32–128 character tags are accepted. URLs are never followed; server validation and the separate self-report action remain mandatory. Manual masked fallback remains.
+- Verification: TypeScript/Vite production build passed; three Node utility tests passed (`node --experimental-strip-types --test frontend/src/patient/qr.test.mjs`) for token boundaries, PNG/JPEG headers, unsupported/oversized image rejection. Root owns integrated browser/QR tests.
+- Limits: physical phones/camera permission UX and performance remain unverified. OS file-picker/permission text is outside app-owned wordless UI. HEIC/WebP/SVG intentionally unsupported; use PNG/JPEG or masked tag entry. Decoder work is bounded by pixel count, not a hard CPU deadline; browser decoding uses native codecs. No audio/clinical verification added.
