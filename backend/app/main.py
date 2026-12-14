@@ -15,13 +15,17 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 
-def create_app(database_path=None, sessions=None, clock=None, extractor=None, selector=None):
+def create_app(database_path=None, sessions=None, clock=None, extractor=None, selector=None, *, provider_status=None):
     app = FastAPI(title="MediBridge", version="0.1.0")
     root = Path(__file__).resolve().parents[2]
     data_dir = Path(os.environ.get("MEDIBRIDGE_DATA_DIR",str(root/".local")))
     app.state.database = Database(database_path or data_dir/"medibridge.db")
     app.state.extractor = extractor
     app.state.selector = selector
+    app.state.provider_status = provider_status or {
+        "provider_mode": "adapter_injected" if extractor else "manual",
+        "selector_mode": "adapter_injected" if selector else "rules",
+    }
     path = data_dir/'sessions.json'
     app.state.sessions = sessions if sessions is not None else (json.loads(path.read_text()) if path.exists() else {})
     app.state.clock = clock or (lambda: datetime.now(timezone.utc))
@@ -51,7 +55,7 @@ def create_app(database_path=None, sessions=None, clock=None, extractor=None, se
 
     @app.get("/api/v1/health", response_model=Envelope)
     def health(request: Request):
-        return {"request_id": request.state.request_id, "data": {"status": "ok", "provider_mode": "adapter_injected" if extractor else "manual", "selector_mode": "adapter_injected" if selector else "rules"}}
+        return {"request_id": request.state.request_id, "data": {"status": "ok", **app.state.provider_status}}
 
     app.include_router(review_router)
     app.include_router(teachback_router)
@@ -68,4 +72,24 @@ def create_app(database_path=None, sessions=None, clock=None, extractor=None, se
     return app
 
 
-app = create_app()
+def create_runtime_app(database_path=None, sessions=None, clock=None):
+    """Process-environment wiring; configuring an adapter is not a live test.
+
+    create_app stays injection-only so tests never inherit real provider access.
+    No provider request is made while constructing the application.
+    """
+    from .providers.factory import build_extractor, build_selector
+
+    extractor = build_extractor()
+    selector = build_selector()
+    return create_app(
+        database_path, sessions, clock, extractor, selector,
+        provider_status={
+            "provider_mode": "gemini_configured" if extractor else "manual",
+            "selector_mode": "rules",
+            "live_provider_verified": False,
+        },
+    )
+
+
+app = create_runtime_app()

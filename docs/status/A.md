@@ -14,3 +14,21 @@ Updated 14 December 2026.
 - Current next action: B/C consume docs/G0_HANDOFF.md and generated contracts, review PR, then A integrates their modules. T08/T11/T20 remain dependent. T12/T15 backend work is ready for review. T18 local portion is implemented; full release gate remains pending.
 - Tests use fictional local data. .local credentials/database are ignored. Temporary browser stack was stopped after verification.
 - Current permissions place this checkout outside default writable roots; edits require the already-used approved execution path. Do not silently relocate or discard it.
+
+## A/C continuation — 14 December 2026
+
+- Authorized scope: A integration plus C implementation; B remains separate.
+- Added runtime factory wiring to C's extractor and rules selector without changing
+  the injected-test application factory. Added truthful configured/manual status.
+- Reviewer guidance no longer says C is absent; it describes server configuration
+  and manual fallback. No B screen was changed.
+- Added six runtime integration cases (33 total backend tests passed): manual
+  default, no startup calls, extraction remains draft, malformed/throwing provider
+  preserves draft and permits manual recovery, injection isolation, scoped sessions.
+- `npm run build` passed (TypeScript + Vite). Real `scripts/setup.py` plus
+  `scripts/serve.py` HTTP smoke passed for reviewer HTML, health, authorized reviewer
+  session and unauthenticated rejection using an isolated fictional data directory.
+- No live provider calls, paid services, training, reviewed Tamil audio, physical
+  phone/browser interaction or full B/C patient flow verified. T11/T20 still blocked
+  on B and review/rehearsal. No release tag or merge performed.
+- A/C changes are grouped for review. The existing Windows checkout was not modified.

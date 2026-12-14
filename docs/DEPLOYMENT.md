@@ -38,3 +38,25 @@ To reset: stop the app, then run python scripts/reset_demo.py --confirm-offline.
 ## Deferred deployment work
 
 Actual host selection, TLS/reverse-proxy configuration, physical phone verification, meaningful rate limiting and production authentication/retention controls remain unverified. They are not prerequisites for the loopback fictional demo; do not claim production readiness.
+
+## Optional C adapters (A/C integration, 14 December)
+
+The normal `app.main:app` and `scripts/serve.py` entry points now build C's
+adapters from the server process environment. Set both
+`MEDIBRIDGE_GEMINI_API_KEY` and `MEDIBRIDGE_GEMINI_MODEL` to enable Gemini draft
+extraction; the legacy `GEMINI_API_KEY` is a fallback only. `.env` is not loaded
+automatically. Never put keys in `VITE_` variables, QR URLs, logs or Git.
+Without full configuration, extraction stays unavailable and manual review works.
+The deterministic selector is used by default. No provider call happens at startup.
+`gemini_configured` in health means configuration exists, **not** a successful
+provider test. `live_provider_verified: false` is intentional; record live-test
+evidence separately rather than treating configuration as proof.
+
+`create_app(...)` remains injection-only for tests. Use `create_runtime_app(...)`
+when testing the normal runtime configuration. Tests inject fictional outputs;
+provider errors and malformed outputs leave the draft revision unchanged and do
+not expose upstream exception text. A successful extraction is still unapproved.
+
+Physical-phone camera permission requires testing the intended secure origin.
+A laptop's HTTP LAN address is not the phone's localhost exception. No phone,
+Tamil review, provider account, or hosted deployment was verified by these tests.
