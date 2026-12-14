@@ -14,7 +14,19 @@ type Plan = components['schemas']['PlanView'];
 type Audit = {id:number; kind:string; ref:string; at:string; actor:string};
 type Binding = {id:string;version:string;item:string;revoked:number};
 type Help = {id:string;reason:string;item_id:string|null;at:string;resolved:string|null};
-type Delta = {item_id:string;dimensions:string[];kind:string};
+type Delta = {item_id:string;kind:'added'|'removed'|'changed';before:Item|null;after:Item|null};
+const fields = ['medicine','form','symbol','quantity','unit','times','start_date','end_date','food_instruction'] as const;
+
+function Revision({change}:{change:Delta}){
+  const {before,after,kind}=change;
+  const display=(value:Item[typeof fields[number]])=>Array.isArray(value)?value.join(', '):String(value??'Unspecified');
+  return <div style={{overflowWrap:'anywhere'}}>
+    <p><b>{after?.medicine??before?.medicine??change.item_id}</b> · {kind}</p>
+    {before&&after&&<ul>{fields.filter(key=>JSON.stringify(before[key])!==JSON.stringify(after[key])).map(key=>
+      <li key={key}>{key.replace('_',' ')}: {display(before[key])} → <strong>{display(after[key])}</strong></li>
+    )}</ul>}
+  </div>;
+}
 type Tag = {binding_id:string;token:string;qr_svg:string};
 const empty:Input = {patient_id:'demo-patient',source_reference:'',items:[],unresolved_flags:[]};
 const symbolNames = {circle:'Circle',triangle:'Triangle',square:'Square'};
@@ -70,8 +82,9 @@ export function Reviewer() {
     if(results[0].status==='fulfilled') setDrafts(results[0].value.drafts);
     if(results[1].status==='fulfilled'){
       setPlan(results[1].value);
-      const diff=await api<{changes:Delta[]}>('/plans/'+results[1].value.version_id+'/changes',token);
-      setChanges(diff.changes);
+      setChanges([]);
+      const diff=await api<{predecessor_id:string|null;changes:Delta[]}>('/plans/'+results[1].value.version_id+'/changes',token);
+      setChanges(diff.predecessor_id ? diff.changes : []);
     }else {setPlan(null);setChanges([]);}
     if(results[2].status==='fulfilled') setAudit(results[2].value.events);
     if(results[3].status==='fulfilled') setBindings(results[3].value.bindings);
@@ -117,7 +130,7 @@ export function Reviewer() {
       <button disabled={busy||!draft||draft.approved||!confirmed||dirty} onClick={()=>run(async()=>{const p=await api<Plan>('/drafts/'+draft!.id+'/approve',token,'POST',{expected_revision:draft!.revision,expected_current_version:plan?.version_id??null,confirmed});setPlan(p);setDraft({...draft!,approved:true});setTag(null);await refresh();notice('Plan approved. Enroll its packages before patient reporting.');})}>Approve saved instructions</button>
       {dirty&&<small>Save changes before approval.</small>}</div></section></div>
       {plan&&<section className="enrollment"><div className="section-heading"><span className="step">03</span><h2>Active plan & package enrollment</h2></div><p>Approved {new Date(plan.approved_at).toLocaleString()} · <code>{plan.version_id}</code></p>
-      {changes.length>0&&<div className="change-note"><strong>Changed instructions need re-teaching</strong>{changes.map(c=><p key={c.item_id}>{c.item_id}: {c.kind} · {c.dimensions.join(', ')}</p>)}</div>}
+      {changes.length>0&&<div className="change-note"><strong>Changes since the previous approval</strong>{changes.map(c=><Revision key={c.item_id} change={c}/>)}<p>Re-teach new or changed instructions. Check package enrollment for the active plan.</p></div>}
       <InstructionEvidence key={plan.version_id} token={token} version={plan.version_id}/><div className="package-grid">{plan.items.map(item=><article key={item.item_id}><span className={'symbol large '+item.symbol}>{symbolGlyphs[item.symbol??'circle']}</span><h3>{item.medicine}</h3><p>{item.quantity} {item.unit} · {(item.times??[]).join(', ')}</p><button disabled={busy} onClick={()=>run(async()=>{const t=await api<Tag>('/packages/enroll',token,'POST',{version_id:plan.version_id,item_id:item.item_id});setTag(t);setTagSymbol(item.symbol??'circle');await refresh();notice('Package association enrolled. Attach the generated label to the reviewed package.');})}>Generate package label</button></article>)}</div>
       {tag&&<div className="label-area"><div className="print-label"><span className={'symbol large '+tagSymbol} aria-label={symbolNames[tagSymbol]}>{symbolGlyphs[tagSymbol]}</span><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tag.qr_svg)} alt="Opaque package association QR code"/></div><div><h3>Ready to attach</h3><p>The label contains a package-association token. It does not authenticate medicine contents.</p><button onClick={()=>window.print()}>Print wordless label</button><a download="package-label.svg" href={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tag.qr_svg)}>Download QR</a><details><summary>Manual tag fallback</summary><p>Reviewer only. Use this code with the fictional patient session if the camera cannot scan. Do not put it in a URL or show it in the recording.</p><input aria-label="Fictional package tag code" readOnly value={tag.token} autoComplete="off" spellCheck={false} onFocus={e=>e.currentTarget.select()}/><button className="quiet" onClick={()=>void run(async()=>{if(!navigator.clipboard){notice('Select the code and copy it manually.');return;}try{await navigator.clipboard.writeText(tag.token);notice('Fictional tag code copied.');}catch{notice('Clipboard access is unavailable. Select and copy the code manually.');}})}>Copy fictional tag code</button></details><PackageReference key={tag.binding_id} binding={tag.binding_id} token={token}/></div></div>}
       {bindings.length>0&&<details><summary>Manage package associations</summary>{bindings.map(b=><div className="binding" key={b.id}><span>{b.item} · {b.version===plan.version_id?'active version':'old version'} · {b.revoked?'revoked':'enrolled'}</span><button className="quiet" disabled={busy||!!b.revoked} onClick={()=>run(async()=>{await api('/packages/'+b.id+'/revoke',token,'POST',{reason:'Reviewer requested revocation'});await refresh();notice('Package association revoked.');})}>Revoke</button></div>)}</details>}</section>}
