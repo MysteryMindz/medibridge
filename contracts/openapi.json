@@ -1896,6 +1896,17 @@
             "type": "string",
             "title": "Observed At"
           },
+          "recall_delay_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall Delay Seconds"
+          },
           "interaction_mode": {
             "type": "string",
             "enum": [
@@ -2890,6 +2901,17 @@
               }
             ],
             "title": "Instruction Slot"
+          },
+          "recall_delay_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall Delay Seconds"
           },
           "interaction_mode": {
             "type": "string",

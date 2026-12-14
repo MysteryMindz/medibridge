@@ -634,6 +634,8 @@ export interface components {
             provider_fallback: boolean;
             /** Observed At */
             observed_at: string;
+            /** Recall Delay Seconds */
+            recall_delay_seconds?: number | null;
             /**
              * Interaction Mode
              * @default construct
@@ -962,6 +964,8 @@ export interface components {
             attempt_number: number;
             /** Instruction Slot */
             instruction_slot?: number | null;
+            /** Recall Delay Seconds */
+            recall_delay_seconds?: number | null;
             /**
              * Interaction Mode
              * @default construct

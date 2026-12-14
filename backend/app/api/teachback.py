@@ -29,6 +29,9 @@ def task(body: TaskInput, request: Request, who=Depends(identity)):
         if pending: return result(request,json.loads(pending["public"]))
         identifier=secrets.token_urlsafe(18)
         public={"task_id":identifier,**body.model_dump(),"layout_seed":secrets.randbelow(100000),"options":[],"attempt_number":len(prior)+1}
+        delay = recall_delay(db, who["patient_id"], body, now(request))
+        if delay is not None:
+            public["recall_delay_seconds"] = delay
         if body.dimension=="quantity":
             expected={"quantity":item["quantity"]}
             # A second format only after observed success, within the same attempt budget.
@@ -101,6 +104,8 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             except Exception:
                 provider_fallback=True
     data={"task_id":body.task_id,"version_id":task["version"],"item_id":task["item"],"dimension":task["dimension"],"correct":correct,"attempt_number":len(prior)+1,"action":"passed" if correct else "explain" if decision else "help","variant_id":decision,"policy_mode":mode,"provider_fallback":provider_fallback,"observed_at":now(request).isoformat(),"interaction_mode":public.get("interaction_mode","construct")}
+    if "recall_delay_seconds" in public:
+        data["recall_delay_seconds"] = public["recall_delay_seconds"]
     with request.app.state.database.transaction() as db:
         current(db,who,task["version"])
         old=db.execute("SELECT * FROM attempts WHERE task=?",(body.task_id,)).fetchone()
@@ -127,6 +132,24 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             db.execute("INSERT INTO help_requests VALUES(?,?,?,?,?,NULL)",(identifier,who["patient_id"],task["version"],pack(help_data),now(request).isoformat()))
             event(db,who,"HELP_REQUESTED",identifier,now(request))
         return result(request,data)
+
+
+def recall_delay(db, patient, body, checked_at):
+    """Measure from latest same-language success to fresh task issuance."""
+    from datetime import datetime
+    row = db.execute("""SELECT a.result FROM attempts a JOIN tasks t ON t.id=a.task
+        WHERE a.patient=? AND a.version=? AND a.item=? AND a.dimension=?
+        AND json_extract(t.public,'$.language')=? ORDER BY a.rowid DESC LIMIT 1""",
+        (patient, body.version_id, body.item_id, body.dimension, body.language)).fetchone()
+    if not row:
+        return None
+    last = json.loads(row["result"])
+    if not last.get("correct") or last.get("recall_delay_seconds") is not None:
+        return None
+    stamp = last.get("observed_at")
+    if recall_eligibility([stamp], checked_at)["eligible"]:
+        return int((checked_at - datetime.fromisoformat(stamp)).total_seconds())
+    return None
 
 
 def recall_eligibility(success_times, checked_at):
@@ -160,4 +183,15 @@ def recall_status(body: TaskInput, request: Request, who=Depends(identity)):
             (who["patient_id"], body.version_id, body.item_id, body.dimension, body.language))
         records = [json.loads(row["result"]) for row in rows]
         times = [r.get("observed_at") for r in records if r.get("correct") is True]
-        return result(request, recall_eligibility(times, now(request)))
+        checked = now(request)
+        status = recall_eligibility(times, checked)
+        delay = recall_delay(db, who["patient_id"], body, checked)
+        pending = db.execute("""SELECT public FROM tasks WHERE patient=? AND version=? AND item=?
+            AND dimension=? AND json_extract(public,'$.language')=?
+            AND id NOT IN (SELECT task FROM attempts)""",
+            (who["patient_id"], body.version_id, body.item_id, body.dimension, body.language)).fetchone()
+        if pending:
+            delay = json.loads(pending["public"]).get("recall_delay_seconds")
+        attempts = history(db, who["patient_id"], body.version_id, body.item_id, body.dimension)
+        status["challenge_available"] = delay is not None and len(attempts)<3
+        return result(request, status)

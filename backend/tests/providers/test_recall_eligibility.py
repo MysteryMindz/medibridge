@@ -36,3 +36,16 @@ def test_status_requires_patient_current_version_and_matching_language(tmp_path)
         status=post('/teachback/recall-status',scope).json()['data']
         assert status['reason']=='waiting' and status['challenge_available'] is False
         assert post('/teachback/recall-status',dict(scope,language='en')).json()['data']['reason']=='no_success'
+
+        first_time=datetime.fromisoformat(status["eligible_at"])-timedelta(minutes=20)
+        c.app.state.clock=lambda: first_time+timedelta(seconds=1199)
+        assert not post('/teachback/recall-status',scope).json()['data']['challenge_available']
+        c.app.state.clock=lambda: first_time+timedelta(seconds=1201)
+        assert post('/teachback/recall-status',scope).json()['data']['challenge_available']
+        second=post('/teachback/tasks',scope).json()['data']
+        assert second['recall_delay_seconds']==1201 and second['task_id']!=task['task_id']
+        assert second['attempt_number']==2
+        assert post('/teachback/tasks',scope).json()['data']==second
+        answer=post('/teachback/attempts',{'task_id':second['task_id'],'quantity':1}).json()['data']
+        assert answer['recall_delay_seconds']==1201 and answer['correct']
+        assert not post('/teachback/recall-status',scope).json()['data']['challenge_available']

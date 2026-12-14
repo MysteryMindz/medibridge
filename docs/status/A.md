@@ -89,3 +89,7 @@ One additional authorized Gemini request via Chromium and the reviewer endpoint 
 Adaption restricted to verified free or sponsor credits. No covered balance established and no training launched. Offline rules passed 21 authored cases. evaluation/selector_review.csv contains those existing scenarios with answers withheld for independent review. Record acceptable IDs or HELP and rationale. These are development cases only and cannot serve as held-out test labels. A separate independent evaluation set is still needed.
 
 T14 synthetic selection experiment prepared in evaluation/selector_v1. Independent review pending for 30 blind cases and strategy grouping. Structural validation passed on 1200/300/300 rows across 180 families. Current rules remain active. No provider upload, training or credits used.
+
+## December 15 — delayed practice
+The next fresh task after at least 20 minutes since the latest successful same-language response enters delayed practice if budget remains. The plan and scan panel are hidden while answering. Returning to the plan is always allowed. The reviewer sees elapsed seconds at task issuance. This is assisted practice because patients can revisit the plan. It cannot demonstrate unaided retention.
+Six focused tests passed, including simulated 1199/1201 second boundaries, active version, language and retry scope. Chromium at 390px with simulated 21-minute offset passed wordlessness, hidden answers, return/resume, correct response and restored scan controls. Build and contract generation passed.
