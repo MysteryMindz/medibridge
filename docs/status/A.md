@@ -63,3 +63,12 @@ no release tag or merge was made here.
 - Changed-instruction indicators acknowledge successful checks in the current browser session and reset on version changes. They do not authorize treatment or replace backend version enforcement.
 - Evidence: 89 backend tests, 12 patient utility tests, TypeScript/Vite build passed. Generated contracts updated. Chromium 390px exercised alternate quantity format, wordlessness, wrong/right QR, offline block, idempotent self-report and caregiver evidence. Separate actual reviewer manual-entry approval and version-isolated evidence check passed.
 - Browser fixture audio is silence and mock recognition only. Live Gemini, fluent Tamil clips, physical phone, HTTPS origin and final presenter recording remain unverified. No paid calls, training, public deployment, main merge or release tag.
+
+## Provider access verified — 14 December 2026
+- All three configured keys were present without printing their values.
+- Read-only authenticated checks: Gemini configured gemini-4-hydrogen metadata HTTP 200 with generateContent support; ElevenLabs models/voices HTTP 200 including Tamil-capable models and stock voices; Adaption model catalog HTTP 200.
+- These checks do not prove generation quality, free quota, training access or cost authorization. No inference, audio synthesis or training was launched in this milestone.
+- Added evaluation/elevenlabs_rehearsal.py: one explicitly authorized bounded script per run, new output directory only, no retry, PCM WAV plus pending manifest. Failed requests may still consume credits and are marked accordingly.
+- Fixed transfer-practice mismatch: object-selection errors request help instead of playing a constructive plus/minus explanation. Existing clips have no reviewed interaction-format scope; no compatible clip is assumed.
+- Three focused tests passed (instruction evidence/transfer safeguards and speech command authorization/no-overwrite). Existing broader 89 backend, 12 utility and browser evidence remains recorded separately; no redundant broad rerun.
+- Pending user answer: approved Gemini/ElevenLabs usage allowance and separate Adaption training authorization. Pending humans: fluent Tamil review, professional review status, actual phone/HTTPS, event sign-off.

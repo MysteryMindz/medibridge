@@ -40,3 +40,13 @@ No human recruitment, clinical validation, Tamil review, real-device test or liv
 ### Use the fictional image in the reviewer UI
 
 `python evaluation/gemini_rehearsal.py --write-fixture fictional-demo.png` writes a new PNG offline without overwriting any existing file. It cannot be combined with live flags. Upload this image through the reviewer UI if needed. Its printed dates use the current Asia/Kolkata calendar day and tomorrow; the script only labels a fictional item, never a real prescription. Review/correct all fields before release. A printed 08:00 slot may already be in the past: select an appropriate current-day fictional rehearsal time during professional review, rather than treating the generated image as approved.
+
+## Generate a pending ElevenLabs candidate
+
+After explicitly authorizing provider usage, put an AudioRequest JSON in ignored .local with script, version_id, item_id, dimension, language=ta, stock voice_id and Tamil-capable model_id. The script must match the exact approved fictional plan. Model and voice availability alone do not prove Tamil quality.
+
+`python evaluation/elevenlabs_rehearsal.py .local/request.json .local/NEW-candidate --authorize-provider-request --max-characters 500`
+
+The command makes at most one synthesis request, with no retry. It creates a new directory, WAV and pending manifest; it never publishes or approves anything. The character bound is not a credit-price guarantee: use the account/key credit limit and approved budget. A failed request may still consume credits. Listen and obtain fluent/professional review before using reviewer publication. Existing outputs are never overwritten. Do not commit request/output files containing private material.
+
+Read-only account checks on 14 December succeeded for Gemini configured model metadata, ElevenLabs voices/models and Adaption models. No live generation or training is implied by those checks.

@@ -89,7 +89,7 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
     decision=None
     mode="rules"
     provider_fallback=False
-    if not correct and len(prior)<2 and allowed:
+    if not correct and len(prior)<2 and allowed and public.get("interaction_mode","construct")=="construct":
         decision=allowed[0]  # Minimal validated fallback, not a learned policy.
         selector=request.app.state.selector
         if selector is not None:
