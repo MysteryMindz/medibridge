@@ -25,7 +25,7 @@ def task(body: TaskInput, request: Request, who=Depends(identity)):
         item=item_in(plan,body.item_id)
         prior=history(db,who["patient_id"],body.version_id,body.item_id,body.dimension)
         if len(prior)>=3: raise Failure("HELP_REQUIRED")
-        pending=db.execute("SELECT * FROM tasks WHERE patient=? AND version=? AND item=? AND dimension=? AND id NOT IN (SELECT task FROM attempts)",(who["patient_id"],body.version_id,body.item_id,body.dimension)).fetchone()
+        pending=db.execute("SELECT * FROM tasks WHERE patient=? AND version=? AND item=? AND dimension=? AND json_extract(public,'$.language')=? AND id NOT IN (SELECT task FROM attempts)",(who["patient_id"],body.version_id,body.item_id,body.dimension,body.language)).fetchone()
         if pending: return result(request,json.loads(pending["public"]))
         identifier=secrets.token_urlsafe(18)
         public={"task_id":identifier,**body.model_dump(),"layout_seed":secrets.randbelow(100000),"options":[],"attempt_number":len(prior)+1}
@@ -104,6 +104,11 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         if old:
             if old["submitted"]!=submitted: raise Failure("ATTEMPT_CONFLICT")
             return result(request,json.loads(old["result"]))
+        # Language switching can create independent unanswered tasks, but cannot
+        # reset or bypass the single attempt budget for this version/dimension.
+        live_prior=history(db,who["patient_id"],task["version"],task["item"],task["dimension"])
+        if len(live_prior)!=len(prior):
+            raise Failure("HELP_REQUIRED" if len(live_prior)>=3 else "ATTEMPT_CONFLICT")
         # The selector ran outside this transaction. A damaged restore must not
         # offer a now-missing clip as a usable retry.
         if decision and not db.execute("""SELECT 1 FROM variants v JOIN assets a

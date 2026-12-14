@@ -1160,6 +1160,23 @@
         "operationId": "patient_plan_api_v1_patient_plan_get",
         "parameters": [
           {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ta",
+                "en",
+                "hi",
+                "te",
+                "ml"
+              ],
+              "type": "string",
+              "default": "ta",
+              "title": "Language"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -2512,7 +2529,13 @@
           },
           "language": {
             "type": "string",
-            "const": "ta",
+            "enum": [
+              "ta",
+              "en",
+              "hi",
+              "te",
+              "ml"
+            ],
             "title": "Language",
             "default": "ta"
           }
@@ -2741,7 +2764,13 @@
           },
           "language": {
             "type": "string",
-            "const": "ta",
+            "enum": [
+              "ta",
+              "en",
+              "hi",
+              "te",
+              "ml"
+            ],
             "title": "Language",
             "default": "ta"
           },

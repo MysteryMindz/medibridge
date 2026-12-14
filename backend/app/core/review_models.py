@@ -11,11 +11,14 @@ class SourceExtraction(Model):
     expected_revision: int = Field(ge=1)
 
 
+Language = Literal["ta", "en", "hi", "te", "ml"]
+
+
 class TaskInput(Model):
     version_id: str
     item_id: str
     dimension: Literal["package", "quantity", "time"]
-    language: Literal["ta"] = "ta"
+    language: Language = "ta"
 
 
 class AttemptInput(Model):

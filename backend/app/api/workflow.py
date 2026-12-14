@@ -6,6 +6,7 @@ import secrets
 from datetime import timedelta
 from fastapi import APIRouter, Depends, Header, Request
 from ..core.responses import Reply, DraftView, PlanView, PatientPlanView, BindingView, ValidationView, ReportView
+from ..core.review_models import Language
 from ..core.models import DraftInput, DraftPatch, Approval, Enrollment, Validation, ReportInput, Revoke, Envelope
 
 
@@ -174,7 +175,7 @@ def approve(draft_id: str, body: Approval, request: Request, who=Depends(identit
 
 
 @router.get('/patient/plan', response_model=Reply[PatientPlanView])
-def patient_plan(request: Request, who=Depends(identity)):
+def patient_plan(request: Request, language: Language = "ta", who=Depends(identity)):
     require(who,'patient')
     with request.app.state.database.transaction() as db:
         plan = current(db,who)
@@ -183,7 +184,7 @@ def patient_plan(request: Request, who=Depends(identity)):
             from datetime import date
             first, last = date.fromisoformat(item['start_date']),date.fromisoformat(item['end_date'])
             occurrences = [f'{(first+timedelta(days=d)).isoformat()}T{hour}' for d in range((last-first).days+1) for hour in item['times']]
-            variants=list(db.execute("SELECT v.id,v.dimension,v.audio FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who['patient_id'],plan['version_id'],item['item_id'],'ta')))
+            variants=list(db.execute("SELECT v.id,v.dimension,v.audio FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who['patient_id'],plan['version_id'],item['item_id'],language)))
             # Retry-specific clips are served only after a server-evaluated wrong answer.
             variants=[v for v in variants if not v['id'].endswith('-02-retry')]
             dimensions={v['dimension'] for v in variants}

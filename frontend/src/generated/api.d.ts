@@ -835,9 +835,9 @@ export interface components {
             /**
              * Language
              * @default ta
-             * @constant
+             * @enum {string}
              */
-            language: "ta";
+            language: "ta" | "en" | "hi" | "te" | "ml";
         };
         /** TaskOption */
         TaskOption: {
@@ -917,9 +917,9 @@ export interface components {
             /**
              * Language
              * @default ta
-             * @constant
+             * @enum {string}
              */
-            language: "ta";
+            language: "ta" | "en" | "hi" | "te" | "ml";
             /** Variant Id */
             variant_id: string;
             /** Script */
@@ -1802,7 +1802,9 @@ export interface operations {
     };
     patient_plan_api_v1_patient_plan_get: {
         parameters: {
-            query?: never;
+            query?: {
+                language?: "ta" | "en" | "hi" | "te" | "ml";
+            };
             header?: {
                 authorization?: string;
             };

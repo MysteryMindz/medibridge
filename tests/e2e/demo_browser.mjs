@@ -21,6 +21,32 @@ try{
   await check('login');
   await button('Open plan').click();
   await button('Practice quantity').waitFor();await check('plan');
+  // Verify the bounded voice routing with a fake device recognizer; never use a real language pack in CI.
+  await p.evaluate(()=>{
+    let calls=0;
+    class FixtureVoice {
+      processLocally=false;
+      static async available(options){return options.processLocally?'available':'unavailable';}
+      start(){if(!this.processLocally)throw Error('Remote recognizer is not allowed');this.onresult({results:[[{transcript:++calls===1?'Can I double the dose?':'எத்தனை?'}]]});}
+      abort(){}
+    }
+    Object.defineProperty(window,'SpeechRecognition',{value:FixtureVoice,configurable:true});
+  });
+  const voice=button('Ask for a reviewed explanation in Tamil');
+  await voice.click();
+  await button('Voice answer unavailable. Request human assistance.').waitFor();
+  const authorizedClip=p.waitForResponse(r=>r.url().includes('/api/v1/assets/')&&r.request().method()==='GET');
+  await voice.click();
+  assert.equal((await authorizedClip).status(),200);
+  await button('Choose audio language: Tamil').click();
+  await button('English').click();
+  await button('Choose audio language: English').waitFor();
+  assert.equal(await p.getByRole('button',{name:/Replay reviewed audio/}).count(),0);
+  await check('no substitute for unavailable English clip');
+  await button('Choose audio language: English').click();
+  await button('Tamil').click();
+  await button('Choose audio language: Tamil').waitFor();
+
   await button('Enable personal practice cues').click();
   await button('Practice quantity').click();
   await button('Add one object').click();await button('Add one object').click();
