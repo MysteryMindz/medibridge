@@ -19,7 +19,7 @@ Only the account owner/operator should run this after confirming authorization a
 python evaluation/gemini_rehearsal.py --live --authorize-provider-request
 ```
 
-Both flags are mandatory. This sends one generated, explicitly fictional PNG to Gemini, never a user-selected file. It has no patient/clinician identifiers. It uses the production extraction adapter with no retry, a 12-second HTTP timeout and a 15-second total deadline. A failed check exits nonzero and prints only sanitized guidance. A successful check prints counts and review-gate status, not provider text or secrets. The command does not create a plan, write a database, approve anything, or publish extracted output. Every subsequent application draft still needs professional review. Each deliberate re-run is another possible billable request; there is no loop or automatic retry.
+Both flags are mandatory. This sends one generated, explicitly fictional PNG to Gemini, never a user-selected file. It has no patient/clinician identifiers. It uses the production extraction adapter with no retry, a 100-second HTTP timeout and a 105-second total deadline. A failed check exits nonzero and prints only sanitized guidance. A successful check prints counts and review-gate status, not provider text or secrets. The command does not create a plan, write a database, approve anything, or publish extracted output. Every subsequent application draft still needs professional review. Each deliberate re-run is another possible billable request; there is no loop or automatic retry.
 
 Live service availability, quota, model compatibility and output fidelity must be checked by the authorized operator. This repository's tests use mocked transport, including the opt-in test.
 

@@ -34,3 +34,5 @@ Remote repository exists; planning package publication is recorded in the delive
 14 December laptop milestone: alternate-format quantity practice and reviewer instruction evidence implemented on review/laptop-rehearsal. 89 backend and 12 patient utility tests plus Chromium flow passed. These increments do not close T09/T19/T20/T21 human/audio/device/release gates; T14 remains unstarted. See docs/LAPTOP_HANDOFF.md and docs/status/A.md.
 
 December 14 provider update supersedes earlier setup notes. T08 live extraction returned application 503 once. T09 has 12 pending English and Tamil candidates, 437 credits. T14 training permitted by user, pending budget and reviewed data. T19 phone and T20–21 release remain open. See docs/status/A.md.
+
+December 14 follow-up supersedes the earlier T08 failure. One live fictional Gemini extraction succeeded in the reviewer browser and remained unpublished. T14 still requires verified sponsor/free coverage and independent labels. See docs/status/A.md.

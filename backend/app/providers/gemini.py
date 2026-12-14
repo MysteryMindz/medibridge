@@ -37,7 +37,7 @@ def wire_schema():
 
 
 class GeminiExtractor:
-    def __init__(self, api_key: str, model: str, *, transport=None, timeout: float = 35):
+    def __init__(self, api_key: str, model: str, *, transport=None, timeout: float = 100):
         if not api_key or not re.fullmatch(r"[A-Za-z0-9._-]+", model):
             raise ValueError("Gemini requires an API key and explicit model ID")
         self._key, self.model = api_key, model

@@ -113,7 +113,7 @@ async def extract(draft_id: str, body: SourceExtraction, request: Request, who=D
     adapter=request.app.state.extractor
     if adapter is None: raise Failure("PROVIDER_UNAVAILABLE",503)
     try:
-        extracted=await asyncio.wait_for(adapter.extract(image,"image/png"),timeout=40)
+        extracted=await asyncio.wait_for(adapter.extract(image,"image/png"),timeout=105)
         candidate=ExtractionResult.model_validate(extracted)
     except TimeoutError:
         raise Failure("EXTRACTION_TIMEOUT",503) from None

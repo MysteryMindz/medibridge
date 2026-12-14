@@ -49,12 +49,12 @@ async def rehearse(*, live=False, authorized=False, environ=None, transport=None
         model = env.get("MEDIBRIDGE_GEMINI_MODEL")
         if not key or not model:
             raise ValueError("Set an authorized Gemini key and explicit MEDIBRIDGE_GEMINI_MODEL locally")
-        client = GeminiExtractor(key, model, transport=transport, timeout=12)
+        client = GeminiExtractor(key, model, transport=transport)
     else:
         # Never use real credentials or a caller's network transport in offline mode.
         client = GeminiExtractor("offline-placeholder", "offline-fixture",
                                  transport=httpx.MockTransport(offline_response))
-    result = await asyncio.wait_for(client.extract(fictional_png(), "image/png"), timeout=15)
+    result = await asyncio.wait_for(client.extract(fictional_png(), "image/png"), timeout=105)
     return {"mode": "live" if live else "offline_mock", "provider_requests": 1 if live else 0,
             "fixture": "generated-fictional-png-v1", "item_count": len(result.items),
             "review_required": True, "published": False,
