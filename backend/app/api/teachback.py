@@ -85,8 +85,9 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             if choices is None or body.quantity is not None or body.choice_id is not None or len(set(choices))!=len(choices) or not set(choices)<={o["choice_id"] for o in public["options"]}: raise Failure("INVALID_REQUEST",422)
             correct=set(choices)==set(expected["choice_ids"])
         seen={p.get("variant_id") for p in prior}
-        variants=db.execute("SELECT v.id FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.dimension=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who["patient_id"],task["version"],task["item"],task["dimension"],public["language"]))
-        allowed=[row["id"] for row in variants if row["id"] not in seen]
+        variants=db.execute("SELECT v.id,v.audio FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.dimension=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who["patient_id"],task["version"],task["item"],task["dimension"],public["language"]))
+        clips={row["id"]:row["audio"] for row in variants if row["id"] not in seen}
+        allowed=list(clips)
         # Prefer a reviewed explanation the initial plan did not offer.
         allowed.sort(key=lambda variant_id: not variant_id.endswith("-02-retry"))
     decision=None
@@ -99,7 +100,7 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             try:
                 context=SelectionContext(version_id=task["version"],item_id=task["item"],dimension=task["dimension"],language=public.get("language","ta"),attempts=prior+[{"correct":False}],allowed_variant_ids=allowed)
                 selected=SelectionDecision.model_validate(await asyncio.wait_for(selector.select(context),timeout=2))
-                if selected.variant_id not in allowed: raise ValueError("disallowed variant")
+                if selected.variant_id is not None and selected.variant_id not in clips: raise ValueError("disallowed variant")
                 decision,mode=selected.variant_id,selected.mode
             except Exception:
                 provider_fallback=True
@@ -121,8 +122,9 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         # offer a now-missing clip as a usable retry.
         if decision and not db.execute("""SELECT 1 FROM variants v JOIN assets a
             ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav'
-            WHERE v.id=? AND v.patient=? AND v.version=? AND v.approved=1""",
-            (decision,who["patient_id"],task["version"])).fetchone():
+            WHERE v.id=? AND v.patient=? AND v.version=? AND v.approved=1
+            AND v.item=? AND v.dimension=? AND v.language=? AND v.audio=?""",
+            (decision,who["patient_id"],task["version"],task["item"],task["dimension"],public["language"],clips[decision])).fetchone():
             data.update(action="help",variant_id=None,policy_mode="rules",provider_fallback=True)
         db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?,?,?)",(body.task_id,who["patient_id"],task["version"],task["item"],task["dimension"],submitted,pack(data),now(request).isoformat()))
         event(db,who,"TEACHBACK_PASSED" if correct else "TEACHBACK_ERROR",body.task_id,now(request))

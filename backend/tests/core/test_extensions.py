@@ -184,3 +184,30 @@ def test_shared_schema_has_concrete_responses(client):
     assert 'ReportView' in schema['components']['schemas']
     assert 'AttemptView' in schema['components']['schemas']
     assert schema['paths']['/api/v1/reports']['post']['responses']['200']['content']['application/json']['schema']['$ref'].endswith('Reply_ReportView_')
+
+
+@pytest.mark.parametrize("scenario", ["help", "language", "audio"])
+def test_selector_help_and_clip_revalidation(client, scenario):
+    plan, _, _ = prepared(client)
+    version = plan["version_id"]
+    variant(client, version)
+    other = upload(client, audio_bytes(), "audio/wav").json()["data"]["asset_id"]
+
+    class Selector:
+        async def select(self, context):
+            if scenario == "help":
+                return SelectionDecision(variant_id=None, mode="tuned")
+            with client.app.state.database.transaction() as db:
+                if scenario == "language":
+                    db.execute("UPDATE variants SET language='other'")
+                else:
+                    db.execute("UPDATE variants SET audio=?", (other,))
+            return SelectionDecision(variant_id="quantity-first", mode="tuned")
+
+    client.app.state.selector = Selector()
+    body = {"task_id": task(client, version)["task_id"], "quantity": 2}
+    result = call(client, "POST", "/teachback/attempts", "patient", body).json()["data"]
+    assert result["action"] == "help" and result["variant_id"] is None
+    assert result["provider_fallback"] == (scenario != "help")
+    assert result["policy_mode"] == ("tuned" if scenario == "help" else "rules")
+    assert call(client, "POST", "/teachback/attempts", "patient", body).json()["data"] == result
