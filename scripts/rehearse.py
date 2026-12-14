@@ -8,6 +8,7 @@ python scripts/rehearse.py backup <directory>      # new consistent SQLite copy
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 import importlib.util
@@ -81,13 +82,21 @@ def new_directory(value: str | None, root: Path = ROOT) -> Path:
     return target
 
 
-def prepare(value: str | None, root: Path = ROOT) -> Path:
+def prepare(value: str | None, root: Path = ROOT, *, snapshot: sqlite3.Connection | None = None) -> Path:
     target = new_directory(value, root)
     target.mkdir(parents=True, mode=0o700, exist_ok=False)
     # This module initializes only the explicitly selected empty fictional DB.
     sys.path.insert(0, str(root / "backend"))
     from app.core.database import Database
     Database(target / "medibridge.db")
+    if snapshot is not None:
+        with closing(sqlite3.connect(target / "medibridge.db")) as dst:
+            schema = "SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name"
+            if snapshot.execute(schema).fetchall() != dst.execute(schema).fetchall():
+                raise ValueError("Backup schema differs from this build. No rehearsal credentials issued.")
+            snapshot.backup(dst)
+            if dst.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise ValueError("Restored database failed integrity check.")
     sessions = {secrets.token_urlsafe(32): {"role": role, "patient_id": "demo-patient", "actor": "demo-" + role}
                 for role in ("reviewer", "patient", "caregiver")}
     with (target / "sessions.json").open("x", encoding="utf-8") as output:
@@ -123,7 +132,7 @@ def backup(value: str) -> Path:
     fd = os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     os.close(fd)
     try:
-        with sqlite3.connect((target / "medibridge.db").as_uri() + "?mode=ro", uri=True) as src, sqlite3.connect(output) as dst:
+        with closing(sqlite3.connect((target / "medibridge.db").as_uri() + "?mode=ro", uri=True)) as src, closing(sqlite3.connect(output)) as dst:
             deadline = time.monotonic() + 10
             def progress(status, remaining, total):
                 if time.monotonic() > deadline:
@@ -151,6 +160,24 @@ def serve(value: str, port: int, root: Path = ROOT) -> int:
     return subprocess.call([sys.executable, str(root / "scripts" / "serve.py"), "--host", "127.0.0.1", "--port", str(port)], cwd=root, env=env)
 
 
+def restore(filename: str, destination: str) -> Path:
+    source = Path(filename).expanduser()
+    if source.is_symlink() or not source.is_file() or not source.match("backup-*.db"):
+        raise ValueError("Select a regular backup file created by the rehearsal tool.")
+    marker = source.parent / MARKER
+    if marker.is_symlink() or not marker.is_file():
+        raise ValueError("Missing fictional rehearsal marker.")
+    info = json.loads(marker.read_text(encoding="utf-8"))
+    if not isinstance(info, dict) or info.get("format") != 1 or info.get("fictional_only") is not True:
+        raise ValueError("Invalid rehearsal marker.")
+    with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as src:
+        src.execute("PRAGMA trusted_schema=OFF")
+        src.execute("BEGIN")
+        if src.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise ValueError("Backup failed integrity check.")
+        return prepare(destination, snapshot=src)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -162,6 +189,9 @@ def main(argv=None) -> int:
     p.add_argument("--port", type=int, default=8000)
     p = sub.add_parser("backup", help="Create a new backup in a prepared rehearsal directory")
     p.add_argument("directory")
+    p = sub.add_parser("restore", help="Recover a fictional backup into a NEW directory with fresh sessions")
+    p.add_argument("filename")
+    p.add_argument("destination")
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
@@ -176,6 +206,8 @@ def main(argv=None) -> int:
             print("New fictional rehearsal directory:", target)
             print("Read sessions.json locally for role credentials. Values are never printed; do not share or commit that file.")
             print("Next: python scripts/rehearse.py serve <that-directory>")
+        elif args.command == "restore":
+            print("Recovered with new local credentials:", restore(args.filename, args.destination))
         elif args.command == "backup":
             print("Consistent backup created:", backup(args.directory).name)
         else:

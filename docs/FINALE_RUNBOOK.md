@@ -37,3 +37,6 @@ For the separate Gemini check, see [Provider rehearsal](PROVIDER_REHEARSAL.md). 
 | 2:35–3:00 | Caregiver view and what remains unknown | “This is a fictional prototype. No report means unknown; we don't infer a missed dose.” |
 
 **Stop rule:** if audio, phone scan, or provider access fails, show the rehearsed fallback and say what changed. Don't switch configurations mid-judging or claim a trained Adaption model without a run and comparison.
+
+### Recover a fictional rehearsal
+Keep the backup beside its fictional marker. Use only your own trusted rehearsal backup from this build. Run python scripts/rehearse.py restore ".local/demo/backup-EXAMPLE.db" ".local/recovered" with the actual filename and a new destination. Read the new sessions.json locally, then run python scripts/rehearse.py serve ".local/recovered". Check the active plan, dates and enrollment before continuing. Recovery preserves the snapshot and issues new credentials. Never use a recovered copy alongside a live session for reporting. An incompatible schema can leave an incomplete destination without a marker. Choose a fresh directory on retry.

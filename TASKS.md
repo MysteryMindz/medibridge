@@ -12,17 +12,17 @@ A owns this file. B/C report through their status files and PRs. Developer A fou
 | T05 | P0 | C | T01 | Reviewed-variant schema, deterministic selector, invalid-output fallback | 1.5 | review | Deterministic approved-variant selector; offline fixtures |
 | T06 | P0 | B | T03,T04 | Scanner + report + minimal caregiver view, permission-denial path | 2 | review | Local QR frame/photo decode, association and separate self-report passed in Chromium; physical camera pending |
 | T07 | P0 | C | T01 | Nullable Gemini extraction adapter + errors + source evidence | 1.5 | review | Opt-in Gemini draft adapter; mocked transport verified |
-| T08 | P0 | A | T02,T07 | Reviewer extraction wiring; no unreviewed publication | 1 | review | Runtime wired; offline provider rehearsal and manual fallback tested; live key unverified |
-| T09 | P0 | C | T05 | Checked Tamil scripts/audio manifests; provenance and fallback | 2 | doing | Six scoped Tamil drafts and pending-candidate tooling ready; recording, fluent review and phone playback pending |
+| T08 | P0 | A | T02,T07 | Reviewer extraction wiring; no unreviewed publication | 1 | review | Runtime wired; offline provider rehearsal and manual fallback tested; one live fictional extraction stayed in review |
+| T09 | P0 | C | T05 | Checked Tamil scripts/audio manifests; provenance and fallback | 2 | doing | 12 English/Tamil candidates pending fluent review and phone playback |
 | T10 | P0 | B | T04,T05,T09 | Constructive show-me; changed explanation; bounded retry/help | 2 | review | Constructive tasks, distinct reviewed retry cue and bounded help tested |
 | T11 | P0 | A | T03,T06,T08,T10 | G2 integrated safety suite and provider/fallback disclosure | 1.5 | review | Integrated fictional story plus failure suite; actual Tamil and phone remain unverified |
-| T12 | P1 | A | T11 | Approved plan replacement/diff, atomic stale report rejection | 2 | review | A replacement/diff/stale protection ready; B re-teaching integration pending |
+| T12 | P1 | A | T11 | Approved plan replacement/diff, atomic stale report rejection | 2 | review | A replacement/diff/stale protection ready; changed dimensions integrated |
 | T13 | P1 | B | T10,T12 | Fresh task and change-specific re-teaching; no stale success reuse | 2 | review | Changed-dimension indicators and active-version tasks; backend version isolation tested |
-| T14 | P1 | C | T05,T11,training permission | Held-out rules/base/tuned comparison; actual model decision | 3–5 + queue | todo | — |
+| T14 | P1 | C | T05,T11,training permission | Held-out rules/base/tuned comparison; actual model decision | 3–5 + queue | doing | Blind export and two baselines verified. Awaiting base and tuned predictions. |
 | T15 | P1 | A | T11 | Event timeline API and read-only role scoping | 1 | review | Scoped timeline and observed attempts/help implemented; PR #1 |
 | T16 | P1 | B | T15 | Inspectable reviewer/caregiver timeline + limitations | 1 | review | Read-only reports, attempts and help with explicit limitations |
 | T17 | P0 release | C | T11 | Independent failure fixtures, measured latency/metrics report | 1.5 | review | 11 synthetic release-boundary cases passed; no live benchmark |
-| T18 | P0 release | A | T11 | Persistent deployment/local backup, reset, role/access checks | 1.5 | doing | Fresh isolated rehearsal, offline serve and backup verified; optional host not set up |
+| T18 | P0 release | A | T11 | Persistent deployment/local backup, reset, role/access checks | 1.5 | doing | Fresh isolated rehearsal, offline serve, backup and isolated recovery verified; optional host not set up |
 | T19 | P0 release | B | T11,T18 | Real-phone/browser critical journeys; screenshots; wordlessness | 1.5 | doing | 390 px Chromium plus local QR frame/photo fixtures passed; physical phone/audio pending |
 | T20 | P0 release | A | T17,T18,T19 | Freeze/tag release; checklist, PPT facts, integrated signoff | 1 | blocked | Runbook ready; actual phone/audio rehearsal and team sign-off still pending; no tag |
 | T21 | P0 release | B | T20 | Three-minute demonstration + disclosed recording backup | 1 | doing | Three-minute runbook ready; presenter rehearsal and recording pending |

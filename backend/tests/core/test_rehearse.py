@@ -90,3 +90,25 @@ def test_cli_prepare_and_backup_fresh_directory(tmp_path):
         result = subprocess.run([sys.executable, str(ROOT / "scripts" / "rehearse.py"), *command], capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
     assert len(list(target.glob("backup-*.db"))) == 1
+
+
+def test_recovery_fresh_credentials_without_original_database(tmp_path):
+    original = rehearse.prepare(str(tmp_path / "demo"))
+    tokens = json.loads((original / "sessions.json").read_text())
+    with sqlite3.connect(original / "medibridge.db") as db:
+        db.execute("INSERT INTO events(kind,ref,at,patient,actor) VALUES ('TEST','x','x','demo-patient','x')")
+    db.close()
+    saved = rehearse.backup(str(original))
+    (original / "medibridge.db").rename(original / "offline.db")
+    recovered = rehearse.restore(str(saved), str(tmp_path / "recovered"))
+    assert rehearse.rehearsal_directory(str(recovered)) == recovered
+    assert set(tokens).isdisjoint(json.loads((recovered / "sessions.json").read_text()))
+    with sqlite3.connect(recovered / "medibridge.db") as db:
+        assert db.execute("SELECT kind FROM events").fetchall() == [("TEST",)]
+    with pytest.raises(ValueError, match="already exists"):
+        rehearse.restore(str(saved), str(recovered))
+    invalid = original / "backup-invalid.db"
+    invalid.touch()
+    bad = tmp_path / "invalid"
+    assert rehearse.main(["restore", str(invalid), str(bad)]) == 1
+    assert not (bad / rehearse.MARKER).exists()
