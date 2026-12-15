@@ -1074,7 +1074,7 @@ function PatientSession({ initial }: { initial?: string }) {
                   </div>
                   {languageMenu && (
                     <nav aria-label="Audio languages">
-                      {(Object.keys(languages) as Language[]).map((lang, n) => (
+                      {(Object.keys(languages) as Language[]).map((lang) => (
                         <button
                           key={lang}
                           aria-label={languages[lang].label}
@@ -1086,24 +1086,7 @@ function PatientSession({ initial }: { initial?: string }) {
                           }}
                         >
                           <Icon name="voice" />
-                          <svg viewBox="0 0 32 24" width="28" aria-hidden="true">
-                            {Array.from({ length: 5 }, (_, i) => (
-                              <path
-                                key={i}
-                                d={
-                                  'M' +
-                                  (4 + 6 * i) +
-                                  ' 12v' +
-                                  (i === n ? '-9' : '-3') +
-                                  'm0 0V' +
-                                  (i === n ? 21 : 15)
-                                }
-                                stroke="currentColor"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                              />
-                            ))}
-                          </svg>
+                          <span lang={lang}>{languages[lang].local}</span>
                         </button>
                       ))}
                     </nav>
