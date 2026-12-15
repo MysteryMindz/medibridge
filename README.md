@@ -16,13 +16,19 @@
 
 ## Judge access
 
-**No credential?** [Watch the full walkthrough](docs/demo/MediBridge-Demo.mp4) or [run your own two-package demo](#run-the-demo). The local setup generates private credentials for all three roles without any provider keys.
+**[Open the pharmacist sign-in](https://medibridge-cpal.onrender.com/reviewer)** and use the two fields above **Sign in**. Leave *Reviewer credential* empty.
 
-**Hosted judging** requires one reviewer credential from the team’s private handoff. Use fictional examples only.
+| Pharmacist email | Password |
+| --- | --- |
+| `judge@medibridge.example` | `TryMediBridge` |
 
-1. **[Pharmacist](https://medibridge-cpal.onrender.com/reviewer)** — Paste the private code into **Reviewer credential** and select **Connect workspace**. Use an existing approved plan for the audio demo. Approving a replacement creates a new version without the previous recordings.
-2. **Patient** — Under **Open the patient plan**, select **Create patient access QR**. Scan it with the phone camera within three minutes. Each code works once. A patient needs no password.
-3. **Caregiver** — Select **Create caregiver QR** with permission and scan it in a separate browser for a read-only view. Keep the reviewer code on the pharmacist’s device.
+Each sign-in opens a **fresh 30-minute fictional workspace**. Keep the reviewer tab open. Reloading or signing in again starts you over.
+
+1. **Pharmacist** — Compare the two saved entries with the exercise card, tick the confirmation and select **Approve saved instructions**. Under **Active plan & package enrollment**, generate a label for each box. Use **Download circle PNG** before generating the second label, then **Download square PNG**.
+2. **Patient** — Choose **Create patient access QR** and **Open patient preview** on the laptop, or scan the invitation with a phone. Choose a language and practise with the circle, one object and the morning clock. Select the scheduled clock. Use the QR image picker to try the square PNG first, then the circle PNG. Only the match enables the separate self-report action.
+3. **Caregiver** — Back in the reviewer tab, choose **Create caregiver QR**, confirm the fictional handoff and select **Open caregiver preview**. Choose **Accept read-only invitation** to see the report. Each invitation works once within three minutes.
+
+The public exercise uses fixed data and visual cues. It cannot access team profiles, upload files or use provider keys. [Watch the captioned demo](docs/demo/MediBridge-Demo.mp4) for the English and Tamil voice samples, or [run locally](#run-the-demo) if the hosted demo is unavailable.
 
 ## Can you show me how you’ll take it?
 

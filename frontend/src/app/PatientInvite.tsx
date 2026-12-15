@@ -4,7 +4,7 @@ import {api} from './api';
 
 type Display = {image:string; url:string; expires:number};
 
-export function PatientInvite({auth,version,care=false}:{auth:string;version:string;care?:boolean}) {
+export function PatientInvite({auth,version,care=false,judge=false}:{judge?:boolean;auth:string;version:string;care?:boolean}) {
   const [code,setCode]=useState<Display|null>(null);
   const [personal,setPersonal]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -54,7 +54,7 @@ export function PatientInvite({auth,version,care=false}:{auth:string;version:str
       <h3>{care?'Invite a caregiver':'Open the patient plan'}</h3>
       <p>{care?'Optional read-only access for 30 minutes. Show this code privately to the caregiver.':local?'Local preview only. Use the button below on this laptop. A phone needs an HTTPS address it can reach.':
         permitted?'Let the patient scan this private code with their phone camera.':'Patient access requires HTTPS.'}</p>
-      {!care&&location.protocol==='https:'&&<label>
+      {!care&&!judge&&location.protocol==='https:'&&<label>
         <input type="checkbox" checked={personal} disabled={busy||!!code} onChange={e=>setPersonal(e.target.checked)}/>
         Patient agrees to remember this personal phone for 7 days. Anyone using this browser can reopen the plan.
       </label>}
@@ -62,7 +62,7 @@ export function PatientInvite({auth,version,care=false}:{auth:string;version:str
       <button type="button" className="quiet" disabled={busy} onClick={revoke}>{care?'Revoke invited caregivers':'Disconnect all patient phones'}</button>
       <button type="button" disabled={!permitted||busy} onClick={issue}>{code?'Replace access QR':care?'Create caregiver QR':'Create patient access QR'}</button>
       {code&&<>
-        {local&&<button type="button" className="quiet" onClick={()=>{
+        {(local||judge)&&<button type="button" className="quiet" onClick={()=>{
           if(Date.now()<code.expires)window.open(code.url,'_blank','noopener,noreferrer');
           setCode(null);
         }}>{care?'Open caregiver preview':'Open patient preview'}</button>}

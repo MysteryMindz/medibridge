@@ -9,11 +9,12 @@ from secrets import compare_digest, token_urlsafe
 from threading import Lock
 from ..core.pharmacists import verifier
 from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field
 
-from ..core.models import Model
+from ..core.models import DraftInput, Item, Model
 from ..core.responses import Reply
 from .workflow import Failure, current, event, identity, now, require, result
 
@@ -59,6 +60,7 @@ class Handoffs:
         self.review_sessions = {}
         self.login_lock = Lock()
         self.attempts = []
+        self.judge_attempts = []
 
     def prune(self, instant):
         for store in (self.invites, self.credentials, self.care_invites, self.care_sessions, self.review_sessions):
@@ -72,7 +74,7 @@ class Handoffs:
             review = self.review_sessions.get(digest(token))
             if review:
                 return {"role": "reviewer", "patient_id": review.patient, "actor": review.actor,
-                        "home": review.home}
+                        "home": review.home, "judge": review.judge}
             caregiver = self.care_sessions.get(digest(token))
             grant = caregiver or self.credentials.get(digest(token))
             if not grant or not db.execute(
@@ -92,6 +94,8 @@ class Handoffs:
 @router.post("/reviewer/invites", response_model=Reply[InviteView])
 def issue(body: InviteRequest, request: Request, who=Depends(identity)):
     require(who, "reviewer")
+    if who.get("judge") and body.personal:
+        raise Failure("TEMPORARY_ACCESS_ONLY", 403)
     state = request.app.state
     with state.database.transaction() as db:
         current(db, who, body.version_id)
@@ -272,6 +276,7 @@ class ReviewSession(NamedTuple):
     home: str
     actor: str
     expires: datetime
+    judge: bool = False
 
 
 def assigned(db, who):
@@ -321,6 +326,41 @@ def select_profile(body: ProfileChoice, request: Request, who=Depends(identity))
         return result(request, {"credential": credential})
 
 
+def judge_workspace(request, instant):
+    """Public entry issues a private, short-lived grant for one fixed fictional draft."""
+    state = request.app.state
+    handoffs = state.handoffs
+    recent = [t for t in handoffs.judge_attempts if t > instant - timedelta(minutes=1)]
+    if len(recent) >= 12:
+        raise Failure("LOGIN_THROTTLED", 429)
+    handoffs.judge_attempts = recent + [instant]
+    patient = "exercise-" + token_urlsafe(16)
+    actor = "judge-" + token_urlsafe(12)
+    day = instant.astimezone(ZoneInfo("Asia/Kolkata")).date()
+    draft = DraftInput(
+        patient_id=patient,
+        source_reference=f"Exercise card · {day} · after food. A: circle, 1 tablet at 08:00. B: square, 2 tablets at 20:00.",
+        items=[
+            Item(item_id="item-" + symbol, medicine="Fictional medicine " + label,
+                 symbol=symbol, form="tablet", unit="tablet", quantity=count, times=[hour],
+                 start_date=day, end_date=day, food_instruction="after", evidence="Exercise card " + label)
+            for label, symbol, count, hour in [("A", "circle", 1, "08:00"), ("B", "square", 2, "20:00")]
+        ],
+    )
+    credential = token_urlsafe(32)
+    with state.database.transaction() as db:
+        handoffs.prune(instant)
+        if sum(grant.judge for grant in handoffs.review_sessions.values()) >= 60:
+            raise Failure("LOGIN_THROTTLED", 429)
+        identifier = token_urlsafe(18)
+        db.execute("INSERT INTO drafts(id,patient,revision,data) VALUES(?,?,1,?)",
+                   (identifier, patient, draft.model_dump_json()))
+        event(db, {"patient_id": patient, "actor": actor}, "DRAFT_CREATED", identifier, instant)
+        handoffs.review_sessions[digest(credential)] = ReviewSession(
+            patient, patient, actor, instant + timedelta(minutes=30), judge=True)
+    return result(request, {"credential": credential})
+
+
 class StaffLogin(Model):
     email: str = Field(max_length=254)
     password: str = Field(max_length=256)
@@ -334,6 +374,11 @@ def pharmacist_login(body: StaffLogin, request: Request):
     # Bound expensive password checks without holding the SQLite write lock.
     with handoffs.login_lock:
         instant = now(request)
+        # This public pair is a demo selector, never a staff password or bearer token.
+        if getattr(state, "judge_demo", False) and email == "judge@medibridge.example":
+            if body.password != "TryMediBridge":
+                raise Failure("LOGIN_FAILED", 401)
+            return judge_workspace(request, instant)
         recent = [entry for entry in handoffs.attempts if entry[0] > instant - timedelta(minutes=1)]
         if len(recent) >= 20 or sum(key == email for _, key in recent) >= 5:
             raise Failure("LOGIN_THROTTLED", 429)

@@ -106,3 +106,8 @@ Recovery branch adds device-specific disconnect and sanitized provider feedback.
 Recovery follow-up. Removed written language names and the lettered translation mark from patient controls. Spoken names and screen-reader labels remain. Chromium checked both open language menus for visible letters and numbers at 390 px, then exercised the two-package flow. An isolated offline database restore played reviewed English and Tamil clips to completion and passed wrong-tag rejection through caregiver reporting. A real-time local check rejected an expired three-minute invitation and accepted a new one.
 
 Integrated teammate Gemini retry branch 14da51b and added foreground patient reminders. Backend 127 passed. Frontend built and Chromium checked opt-in, visual reminder and dismissal using a simulated scheduled minute and response. Real device sound and live Gemini fallback remain unverified.
+
+### Judge sign-in and laptop handoff
+- Public exercise login issues a separate temporary reviewer grant and a fixed, unapproved two-item draft. The deployed team credentials stay private.
+- Local checks on the disposable Render launcher configuration passed. 128 backend tests passed, including workspace separation, forbidden writes, expiry and the review gate. Production TypeScript and Vite build passed with the existing chunk size warning.
+- Chromium ran tests/e2e/judge_browser.mjs with the built frontend, both reviewer PNG downloads, English practice, square mismatch, circle match, one self-report and the accepted caregiver view. This checks file input on a laptop. It does not verify physical camera scanning or the hosted release.

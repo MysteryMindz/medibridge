@@ -1,6 +1,6 @@
 # Local and single-instance deployment
 
-This is a fictional-data demonstration. No hosted deployment has been performed.
+This is a fictional-data demonstration.
 
 ## One-command local development
 
@@ -60,6 +60,12 @@ not expose upstream exception text. A successful extraction is still unapproved.
 Physical-phone camera permission requires testing the intended secure origin.
 A laptop's HTTP LAN address is not the phone's localhost exception. No phone,
 Tamil review, provider account, or hosted deployment was verified by these tests.
+
+## Judge access on disposable instances
+
+The Render launcher enables the public README sign-in only in ephemeral mode on `medibridge-cpal.onrender.com` (identified by the Render environment hostname), or on another disposable instance explicitly configured with `MEDIBRIDGE_JUDGE_DEMO=1`. Set `MEDIBRIDGE_JUDGE_DEMO=0` to disable it. Persistent installations and the ordinary local launcher do not enable it.
+
+The public pair selects an isolated exercise. Each login issues a random 30-minute reviewer grant and a fresh two-item draft. The public workspace allows approval, labels, help resolution and temporary patient and caregiver invitations. It excludes uploads, draft edits, profile switching, device pairing and provider extraction. The 30-minute limit expires access, while fictional rows may remain until the disposable database is replaced.
 
 ## Render web service for a fictional demonstration
 

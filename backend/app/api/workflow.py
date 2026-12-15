@@ -20,6 +20,17 @@ def pack(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'))
 
 
+# Explicitly limit the public reviewer to the seeded exercise and its handoffs.
+# Match FastAPI route templates, so encoded paths cannot change the permission.
+JUDGE_WRITES = {
+    "/api/v1/drafts/{draft_id}/approve",
+    "/api/v1/packages/enroll", "/api/v1/packages/{binding_id}/revoke",
+    "/api/v1/reviewer/invites", "/api/v1/reviewer/caregiver-invites",
+    "/api/v1/reviewer/revoke-devices", "/api/v1/reviewer/revoke-caregivers",
+    "/api/v1/help/{help_id}/resolve", "/api/v1/reviewer/logout",
+}
+
+
 def identity(request: Request, authorization: str = Header(default='')):
     token = authorization.removeprefix('Bearer ')
     sessions = request.app.state.sessions
@@ -28,6 +39,9 @@ def identity(request: Request, authorization: str = Header(default='')):
     who = sessions.get(token)
     if who is None:
         who = request.app.state.handoffs.authenticate(request, token)
+    if who.get("judge") and request.method != "GET":
+        if request.method != "POST" or request.scope["route"].path not in JUDGE_WRITES:
+            raise Failure("EXERCISE_ONLY", 403)
     request.state.identity = who
     return who
 
