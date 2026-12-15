@@ -484,11 +484,14 @@ function PatientSession({ initial }: { initial?: string }) {
     setCamera(true);
     const scanId = scanNonce.current,
       started = Date.now();
-    cameraDeadline.current = setTimeout(() => {
-      setCameraFailed(true);
+    function unavailable() {
+      if (scanId !== scanNonce.current) return;
       stopCamera();
+      setCameraFailed(true);
+      setCamera(true);
       setSignal('error');
-    }, 30000);
+    }
+    cameraDeadline.current = setTimeout(unavailable, 30000);
     try {
       const Detector = (
         window as unknown as {
@@ -513,19 +516,19 @@ function PatientSession({ initial }: { initial?: string }) {
         return;
       }
       stream.current = s;
-      await new Promise((r) => setTimeout(r, 50));
-      if (scanId !== scanNonce.current) return;
-      if (!video.current) {
-        stopCamera();
-        return;
-      }
-      video.current.srcObject = s;
-      await video.current.play();
+      while (!video.current && scanId === scanNonce.current)
+        await new Promise(resolve => setTimeout(resolve, 30));
+      const preview = video.current;
+      if (!preview || scanId !== scanNonce.current) return;
+      preview.muted = true;
+      preview.playsInline = true;
+      preview.srcObject = s;
+      await preview.play();
       const tick = async () => {
         if (!stream.current || !video.current || scanId !== scanNonce.current) return;
-        if (Date.now() - started > 30000) {
-          stopCamera();
-          setSignal('error');
+        if (Date.now() - started > 30000) return unavailable();
+        if (preview.readyState < 2 || !preview.videoWidth || !preview.videoHeight) {
+          scanTimer.current = setTimeout(tick, 100);
           return;
         }
         try {
@@ -544,8 +547,8 @@ function PatientSession({ initial }: { initial?: string }) {
               detector = null;
             }
           }
-          if (!detector)
-            value = decodePixels(video.current, video.current.videoWidth, video.current.videoHeight);
+          if (scanId !== scanNonce.current) return;
+          if (!value) value = decodePixels(preview, preview.videoWidth, preview.videoHeight);
           if (scanId !== scanNonce.current) return;
           if (stream.current && value !== null) {
             if (access) {
@@ -564,18 +567,14 @@ function PatientSession({ initial }: { initial?: string }) {
             return;
           }
         } catch {
-          stopCamera();
-          setSignal('error');
-          return;
+          // Frames can become unreadable during mobile autofocus or rotation.
+          if (scanId !== scanNonce.current) return;
         }
         scanTimer.current = setTimeout(tick, 350);
       };
       await tick();
     } catch {
-      if (scanId !== scanNonce.current) return;
-      stopCamera();
-      setCameraFailed(true);
-      setSignal('error');
+      unavailable();
     }
   }
   async function validate(code = tag, slot = occurrence) {
@@ -961,7 +960,9 @@ function PatientSession({ initial }: { initial?: string }) {
         <section className="patient-card patient-entry">
           {!joining && (camera ? (
             <div className="access-camera">
-              <video ref={video} muted playsInline aria-label="Access QR camera" />
+              {cameraFailed ? <button aria-label="Retry access camera" onClick={()=>void scan(true)}>
+                <Icon name="camera" /><Icon name="refresh" />
+              </button> : <video ref={video} muted playsInline aria-label="Access QR camera" />}
               <button aria-label="Stop access camera" onClick={stopCamera}><Icon name="close" /></button>
             </div>
           ) : (
@@ -1441,6 +1442,8 @@ function PatientSession({ initial }: { initial?: string }) {
                       onCancel={stopCamera}
                       aria-label="Align the package tag in the frame"
                     >
+                      {cameraFailed ? <button className="camera-retry" aria-label="Retry camera access"
+                        onClick={()=>void scan()}><Icon name="camera" /><Icon name="refresh" /></button> : <>
                       <video ref={video} muted playsInline aria-label="Camera preview" />
                       <div className="scan-guide" aria-hidden="true">
                         <MedicinePack symbol={item.symbol} />
@@ -1452,6 +1455,7 @@ function PatientSession({ initial }: { initial?: string }) {
                           <Icon name="scan" />
                         </div>
                       </div>
+                      </>}
                       <div className="camera-controls">
                         <button aria-label="Stop camera" onClick={stopCamera}>
                           <Icon name="close" />

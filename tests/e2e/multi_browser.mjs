@@ -52,7 +52,7 @@ try {
     canvas.width=pixels.w;canvas.height=pixels.h;
     const ctx=canvas.getContext('2d');
     const data=new ImageData(new Uint8ClampedArray(pixels.pixels),pixels.w,pixels.h);
-    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
       const stream=canvas.captureStream(10);
       const timer=setInterval(()=>{
         if(stream.getTracks()[0].readyState==='ended')clearInterval(timer);
@@ -131,6 +131,17 @@ try {
     await button('Check answer').click();
     await patient.locator('.guided-steps .finished').nth(2).waitFor();
     await button(/Select scheduled occurrence/).click();
+    if(shape==='circle'){
+      await patient.evaluate(()=>{
+        Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+          throw new DOMException('Denied','NotAllowedError');
+        }});
+      });
+      await button('Scan package QR').click();
+      await button('Retry camera access').waitFor();
+      await button('Use a saved QR photo').waitFor();
+      await button('Stop camera').click();
+    }
     const validate=async label=>{
       const result=patient.waitForResponse(r=>r.url().endsWith('/packages/validate'));
       await patient.getByLabel('Package QR image',{exact:true}).setInputFiles(join(dir,'qr-'+label+'.png'));
