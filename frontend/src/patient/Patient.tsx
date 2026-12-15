@@ -1,3 +1,4 @@
+import { PracticePicture, ScanPicture, AskPerson } from './ActionPictures';
 import { Mark } from '../app/Landing';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../app/api';
@@ -603,7 +604,7 @@ function PatientSession({ initial }: { initial?: string }) {
       disabled={busy}
       onClick={() => void perform(() => help())}
     >
-      <Icon name="help" />
+      <AskPerson />
     </button>
   );
   const feedback = (
@@ -937,8 +938,7 @@ function PatientSession({ initial }: { initial?: string }) {
                         disabled={busy}
                         onClick={() => void perform(() => help('audio'))}
                       >
-                        <Icon name="voice" />
-                        <Icon name="help" />
+                        <AskPerson audio />
                       </button>
                     )}
                     {language === 'ta' && (
@@ -1021,24 +1021,18 @@ function PatientSession({ initial }: { initial?: string }) {
                           }
                           onClick={() => void perform(() => start(d))}
                         >
-                          {d === 'package' ? (
-                            <MedicinePack symbol={item.symbol} />
-                          ) : d === 'quantity' ? (
-                            <Tablet />
-                          ) : (
-                            <Icon name="clock" />
-                          )}
+                          <PracticePicture
+                            time={occurrence ? occurrence.slice(11, 16) : item.times[0]}
+                            kind={d}
+                            symbol={item.symbol}
+                          />
                           {checkedDimensions.includes(item.item_id + ':' + d) ? (
-                            <span aria-label="Checked in this session">
+                            <span className="done-mark" aria-label="Checked in this session">
                               <Icon name="check" />
                             </span>
                           ) : changed[item.item_id]?.includes(d) ? (
-                            <span aria-label="Changed instruction needs a fresh check">
-                              <Icon name="tap" />
-                            </span>
-                          ) : (
-                            <Icon name="tap" />
-                          )}
+                            <span role="img" aria-label="Changed instruction needs a fresh check" />
+                          ) : null}
                         </button>
                       ))}
                     </div>
@@ -1254,7 +1248,7 @@ function PatientSession({ initial }: { initial?: string }) {
                         photoInput.current?.click();
                       }}
                     >
-                      <Icon name="photo" />
+                      <ScanPicture photo />
                     </button>
                     <button
                       className="primary"
@@ -1262,8 +1256,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       disabled={busy}
                       onClick={() => void perform(scan)}
                     >
-                      <Icon name="camera" />
-                      <Icon name="scan" />
+                      <ScanPicture />
                     </button>
                   </div>
                   {camera && (
