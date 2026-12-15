@@ -1,24 +1,79 @@
-# MediBridge
+<p align="center">
+  <img src="docs/demo/cover.svg" width="100%" alt="MediBridge — Which box? How much? When? A wordless way to practise a prescription." />
+</p>
 
-**Which medicine? How much? When?** MediBridge turns a reviewed prescription into a wordless guide that patients can practise using before they leave the pharmacy.
+<p align="center">
+  <strong>Unscripted 2026 &nbsp; / &nbsp; Track 02 &nbsp; · &nbsp; Care for Patients Who Can’t Read</strong>
+</p>
 
-[Open hosted demo](https://medibridge-cpal.onrender.com/) · [Run locally](#run-the-demo) · [Three-minute walkthrough](docs/DEMO_WALKTHROUGH.md) · [Architecture and API](docs/CONTRACTS.md) · [Deployment](docs/DEPLOYMENT.md)
+<p align="center">
+  <a href="https://medibridge-cpal.onrender.com/"><b>Open MediBridge ↗</b></a> &nbsp; · &nbsp;
+  <a href="docs/demo/MediBridge-Demo.mp4"><b>▶ Watch the 3-minute demo</b></a> &nbsp; · &nbsp;
+  <a href="#judge-access"><b>Judge access</b></a> &nbsp; · &nbsp;
+  <a href="#run-the-demo">Run locally</a> &nbsp; · &nbsp;
+  <a href="docs/CONTRACTS.md">API contracts</a>
+</p>
 
-**Unscripted 2026 · Track 02 · Care for Patients Who Can’t Read**
+## Judge access
 
-> **Fictional data only.** This hackathon prototype has no clinical validation. Never upload real prescriptions or personal records. A matching tag establishes a package association. Only the patient can report taking a dose, and a report cannot establish ingestion.
+**[Open the pharmacist sign-in](https://medibridge-cpal.onrender.com/reviewer)** and use the two fields above **Sign in**. Leave *Reviewer credential* empty.
 
-## What to watch for
+| Pharmacist email | Password |
+| --- | --- |
+| `judge@medibridge.example` | `TryMediBridge` |
 
-Imagine a patient leaving the pharmacy with two similar boxes. The patient can recognize a circle and a square but cannot read the instructions. A reviewer pairs each box with a symbol and a QR label. The patient uses pictures, clocks and objects to show which box, quantity and time go together.
+Each sign-in opens a **fresh 30-minute fictional workspace**. Keep the reviewer tab open. Reloading or signing in again starts you over.
 
-| Workspace | What the user does | What MediBridge checks |
-| --- | --- | --- |
-| [Reviewer](http://127.0.0.1:8038/reviewer) | Checks a draft against its source, approves the plan and enrolls each package | Missing or unsupported instructions block publication. Approval creates an immutable version. |
-| [Patient](http://127.0.0.1:8038/patient) | Opens the plan, practises the instructions, checks a package and separately records a self-report | Wrong tags block reporting. The server rechecks the active plan, package association and scheduled occurrence when saving. |
-| [Caregiver](http://127.0.0.1:8038/caregiver) | Reviews practice attempts, help requests and patient reports | Missing reports remain unknown. The caregiver has read-only access. |
+1. **Pharmacist** — Compare the two saved entries with the exercise card, tick the confirmation and select **Approve saved instructions**. Under **Active plan & package enrollment**, generate a label for each box. Use **Download circle PNG** before generating the second label, then **Download square PNG**.
+2. **Patient** — Choose **Create patient access QR** and **Open patient preview** on the laptop, or scan the invitation with a phone. Choose a language and practise with the circle, one object and the morning clock. Select the scheduled clock. Use the QR image picker to try the square PNG first, then the circle PNG. Only the match enables the separate self-report action.
+3. **Caregiver** — Back in the reviewer tab, choose **Create caregiver QR**, confirm the fictional handoff and select **Open caregiver preview**. Choose **Accept read-only invitation** to see the report. Each invitation works once within three minutes.
 
-**Teach-back** lets a patient demonstrate understanding by selecting a symbol, constructing a quantity or choosing a time. After an error, the system can offer another reviewed explanation. When no suitable cue remains or the attempt limit is reached, it records a help request. The treatment stays fixed.
+The public exercise uses fixed data and visual cues. It cannot access team profiles, upload files or use provider keys. [Watch the captioned demo](docs/demo/MediBridge-Demo.mp4) for the English and Tamil voice samples, or [run locally](#run-the-demo) if the hosted demo is unavailable.
+
+## Can you show me how you’ll take it?
+
+At the pharmacy counter, a patient nods and puts two similar boxes in a bag. **What happens when they get home?** MediBridge gives the patient a chance to practise before leaving. They match a sticker, count objects and choose a clock. A wrong answer tells the pharmacist where the instructions need another explanation.
+
+[![Four frames from the patient interface showing a successful sticker match, an extra object, a rejected tag and a matching tag with a separate self-report button](docs/demo/practice.png)](docs/demo/MediBridge-Demo.mp4)
+
+| 01 &nbsp; Match | 02 &nbsp; Practise | 03 &nbsp; Stop | 04 &nbsp; Report |
+| :--- | :--- | :--- | :--- |
+| Find the circle **sticker** on the box. The pill picture shows the dosage form. | Two objects appear where the plan calls for one. A different cue helps the patient retry. | The square tag belongs to the other box. The report button stays hidden. | The circle tag matches. The patient can now choose to record a self-report. |
+
+> [!IMPORTANT]
+> **Fictional demonstrations only.** Never enter real records. This prototype has no clinical validation. A tag checks a package association. A self-report records what the patient says. Neither proves what was in the box or whether a dose was taken.
+
+## Inside the walkthrough
+
+**[Download the captioned film · MP4 · 1080p](https://github.com/MysteryMindz/medibridge/raw/refs/heads/main/docs/demo/MediBridge-Demo.mp4)**
+
+Every explanation is on screen. The only sounds are five English and Tamil app cues mixed into the recording. The reviewer example runs locally. The patient and caregiver scenes use a separate hosted plan and QR image files.
+
+| Jump to | What to look for |
+| --- | --- |
+| **00:12** &nbsp; Reviewer | Check the source, save a private draft and confirm it before publication. The manual route works when Gemini is unavailable. |
+| **00:54** &nbsp; Handoff | A single-use invitation opens the plan. Separate QR labels identify the enrolled packages. |
+| **01:23** &nbsp; Patient | Watch the patient select a package, make a counting mistake, retry with a different cue and choose the time. |
+| **02:07** &nbsp; Package check | Compare the two scans. Only the matching tag unlocks the separate report action. |
+| **02:30** &nbsp; Caregiver | Read the practice history, help requests and self-reports separately. A missing report stays unknown. |
+
+## Three views of one approved plan
+
+**[Reviewer](https://medibridge-cpal.onrender.com/reviewer)** &nbsp; A pharmacist can capture a fictional prescription or enter it manually. Missing or unsupported instructions block publication. Each approval creates an immutable version with its own labels and audio approvals.
+
+**[Patient](https://medibridge-cpal.onrender.com/patient)** &nbsp; The guide uses pictures and optional speech. Teach-back asks the patient to demonstrate the instructions. After a mistake, the explanation can change while the treatment stays fixed. If no suitable cue remains or the attempt limit is reached, the app requests help. The bell offers reminders while the guide is open.
+
+**[Caregiver](https://medibridge-cpal.onrender.com/caregiver)** &nbsp; A read-only timeline lets a caregiver distinguish a difficult practice step from a later self-report. The server checks the active plan, package and scheduled occurrence in the same transaction that saves the report. Repeating a request cannot create a second report.
+
+<details>
+<summary><strong>Phone troubleshooting · access QR, package tags and grey speakers</strong></summary>
+
+- **Opening the plan** — In the reviewer workspace, create a patient access QR. Scan it once within three minutes. The same phone can use a fresh invitation. Remember a personal phone for seven days only with permission.
+- **Checking a box** — Use that box’s enrolled label inside the patient guide. A patient invitation cannot act as a package label.
+- **Grey speaker** — No approved clip is available for the selected item and language. In the reviewer workspace, choose the topic, language and cue type. Listen to the WAV, check its transcript against the active plan and publish only after review. Reopen the guide and tap the speaker.
+- **New prescription** — Recheck the labels and clips after approval. Earlier approvals stay with the old version. The [recording manifest](assets/audio/rehearsal/manifest.json) pairs each fictional sample with its transcript.
+
+</details>
 
 ## Run the demo
 
@@ -54,12 +109,12 @@ The two package images are already enrolled. Generating replacement labels inval
 
 For a blank workspace, replace the seed command with `python scripts/rehearse.py prepare .local/multi-demo` using a fresh directory. Start the server, load the fictional example, check the dates and approve it before enrolling packages. See the [full walkthrough](docs/DEMO_WALKTHROUGH.md) for failure cases and the [finale runbook](docs/FINALE_RUNBOOK.md) for backup and recovery.
 
-## Where AI is used
+## What each AI service does
 
 | Component | Evidence and limits |
 | --- | --- |
 | Gemini | Optional prescription-image extraction creates a draft. A fictional extraction on Render returned one item in 3.95 seconds and required reviewer confirmation. This single check measures neither accuracy nor typical latency. The rehearsal defaults to manual review. |
-| ElevenLabs | English and Tamil recording candidates were generated for both fictional packages. Six English circle clips were published in a local rehearsal. Each clip requires review for its exact scope. The fresh two-package seed includes no approved speech. |
+| ElevenLabs | English and Tamil recording candidates were generated for both fictional packages. The [24 WAV files](assets/audio/rehearsal/) cover two languages, two packages, three topics and two explanations per topic. Each clip requires review for its exact scope. The fresh two-package seed includes no approved speech. |
 | Adaption | A Qwen3.5-2B LoRA adapter was trained. One local compatibility run demonstrated inference. The tuned answer matched the synthetic target only after handling a trailing newline. No accuracy claim follows from one example. |
 | Default selector | Deterministic rules choose among approved cues. Optional offline model decisions require exact context matching and independent review before use. |
 

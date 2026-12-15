@@ -1,6 +1,14 @@
 # Candidate audio workflow
 
-No checked Tamil asset is included. Do not interpret a generated manifest as approval.
+## Fictional rehearsal recordings
+
+[English](rehearsal/en) and [Tamil](rehearsal/ta) contain 12 ElevenLabs WAV clips each. The [manifest](rehearsal/manifest.json) maps each file to its transcript, symbol, dimension, purpose and SHA-256 digest. These are the clips used in the two-package rehearsal. The circle exercise uses one object at 08:00 and the square uses two at 20:00. The symbols are package stickers.
+
+For another plan version, open the reviewer audio panel, select the matching item, language, dimension and base or retry purpose, then load its WAV and matching script. Listen and check against the current fictional plan before confirming. Never bulk approve. Files in Git do not populate Render or authorize playback.
+
+[Recorded three-minute walkthrough](../../docs/demo/MediBridge-Demo.mp4) combines local manual approval with a separate hosted example. The recorded cues were added during editing. Package scans used QR images.
+
+## Preparing new clips
 
 1. A reviewer supplies an explicit fictional approved plan version/item and a Tamil script; a fluent teammate checks wording against it. No generated doses or advice.
 2. Record a local PCM WAV, or explicitly authorize a bounded ElevenLabs call. `AudioRequest` requires script, version_id, item_id, dimension (package/quantity/time), language=ta, voice_id and model_id. `ElevenLabsSpeech.synthesize` returns a candidate WAV and pending manifest, never a published asset. No calls run at startup or in tests. Model and voice must be chosen from the authorized account; availability/credits are unverified.

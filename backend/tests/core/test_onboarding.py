@@ -205,3 +205,43 @@ def test_disconnect_forgets_only_this_phone(demo):
     clock[0] += timedelta(minutes=31)
     assert client.post(url, headers=headers).is_success
     assert client.post("/api/v1/patient/resume", headers=headers).status_code == 401
+
+def test_judge_demo_is_explicit_scoped_and_temporary(demo):
+    client, clock = demo
+    login = {"email": "judge@medibridge.example", "password": "TryMediBridge"}
+    url = "/api/v1/reviewer/login"
+    assert client.post(url, json=login).status_code == 401
+    client.app.state.judge_demo = True
+    assert client.post(url, json={**login, "password": "wrong"}).status_code == 401
+    a, b = [client.post(url, json=login).json()["data"]["credential"] for _ in range(2)]
+
+    def example(auth):
+        drafts = call(client, "GET", "/reviewer/drafts", auth).json()["data"]["drafts"]
+        assert len(drafts) == 1 and not drafts[0]["approved"]
+        return drafts[0]
+
+    first, second = example(a), example(b)
+    assert first["patient_id"] != second["patient_id"]
+    assert len(first["items"]) == 2
+    assert call(client, "GET", "/reviewer/plan", a).status_code == 409
+    assert call(client, "GET", "/drafts/" + second["id"], a).status_code == 404
+    staff = draft(client)
+    assert call(client, "GET", "/drafts/" + staff["id"], a).status_code == 404
+    for path, body in [
+        ("/reviewer/select-profile", {"patient_id": "demo-patient"}),
+        ("/reviewer/profiles", {}), ("/assets", {}),
+        ("/drafts/" + first["id"] + "/extract", {"expected_revision": 1}),
+    ]:
+        assert call(client, "POST", path, a, body).status_code == 403
+    approve_path = "/drafts/" + first["id"] + "/approve"
+    approval = {"expected_revision": 1, "confirmed": True}
+    assert call(client, "POST", approve_path, b, approval).status_code == 404
+    plan = call(client, "POST", approve_path, a, approval).json()["data"]
+    version = plan["version_id"]
+    assert call(client, "POST", "/reviewer/invites", a, {"version_id": version, "personal": True}).status_code == 403
+    invite = issue(client, version, a).json()["data"]["token"]
+    patient = redeem(client, invite).json()["data"]["credential"]
+    assert call(client, "GET", "/patient/plan", patient).json()["data"]["version_id"] == version
+    assert call(client, "GET", "/reviewer/plan", b).status_code == 409
+    clock[0] += timedelta(minutes=31)
+    assert call(client, "GET", "/session", a).status_code == 401

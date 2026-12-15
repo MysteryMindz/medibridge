@@ -44,6 +44,12 @@ def application():
     sys.path.insert(0, str(ROOT / "backend"))
     from app.main import app
     app.state.sessions = sessions
+    # Public rehearsals are available only on disposable demo instances.
+    showcase = os.environ.get("RENDER_EXTERNAL_HOSTNAME") == "medibridge-cpal.onrender.com"
+    app.state.judge_demo = (
+        os.environ.get("MEDIBRIDGE_EPHEMERAL_DEMO") == "1"
+        and os.environ.get("MEDIBRIDGE_JUDGE_DEMO", "1" if showcase else "0") == "1"
+    )
     return app
 
 

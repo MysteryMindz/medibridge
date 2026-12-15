@@ -29,7 +29,7 @@ async def bounded_body(request, limit=8*1024*1024):
 
 @router.get("/session", response_model=Envelope)
 def session(request: Request, who=Depends(identity)):
-    return result(request, {"role":who["role"],"patient_id":who["patient_id"],"actor":who["actor"]})
+    return result(request, {"role":who["role"],"patient_id":who["patient_id"],"actor":who["actor"],**({"judge":True} if who.get("judge") else {})})
 
 
 @router.post("/assets", response_model=Envelope)

@@ -1,0 +1,218 @@
+[
+  {
+    "file": "en/en-circle-package-01-base.wav",
+    "language": "en",
+    "symbol": "circle",
+    "dimension": "package",
+    "purpose": "base",
+    "script": "Select the package with the circle symbol.",
+    "sha256": "dfb7ef775414150186a6cab15fdefc6df25ff7488e3a5beff22d647662c8a601"
+  },
+  {
+    "file": "en/en-circle-package-02-retry.wav",
+    "language": "en",
+    "symbol": "circle",
+    "dimension": "package",
+    "purpose": "retry",
+    "script": "A circle is a curved shape without corners. Show the package with that symbol.",
+    "sha256": "3fe5d5e382e96b0712bdf7cf44f26a6cc634d27a2edfbd121df067abedaa458e"
+  },
+  {
+    "file": "en/en-circle-quantity-02-retry.wav",
+    "language": "en",
+    "symbol": "circle",
+    "dimension": "quantity",
+    "purpose": "retry",
+    "script": "Count the dots. Use plus or minus until only one dot is shown.",
+    "sha256": "dd57695bc1005d6274fa336759501f64f72a870025a81fa36282c8f736835e15"
+  },
+  {
+    "file": "en/en-circle-quantity-01-base.wav",
+    "language": "en",
+    "symbol": "circle",
+    "dimension": "quantity",
+    "purpose": "base",
+    "script": "Show one dot in this exercise.",
+    "sha256": "39217559e8ad366a487a63076cae5271fb63aab1838141ca9690b4c90bc03d22"
+  },
+  {
+    "file": "en/en-circle-time-01-base.wav",
+    "language": "en",
+    "symbol": "circle",
+    "dimension": "time",
+    "purpose": "base",
+    "script": "Select the clock showing eight in the morning.",
+    "sha256": "0c080f4d9e32560462bbfe46c152d67e5cbcc7092fdf3c56347bf09726e1ec70"
+  },
+  {
+    "file": "en/en-circle-time-02-retry.wav",
+    "language": "en",
+    "symbol": "circle",
+    "dimension": "time",
+    "purpose": "retry",
+    "script": "Look for the clock with its long hand at the top and its short hand pointing to eight. This exercise's time is eight in the morning.",
+    "sha256": "97d4498c0235ab1f4e6aa9873f3479e260d1d4611cb6a0fd27a608ba63b8f7fd"
+  },
+  {
+    "file": "en/en-square-package-01-base.wav",
+    "language": "en",
+    "symbol": "square",
+    "dimension": "package",
+    "purpose": "base",
+    "script": "Select the package with the square symbol.",
+    "sha256": "7997b6a76808bc88de90b1df44d3f62385506b5811c0af7eaa33b08ceb0baa77"
+  },
+  {
+    "file": "en/en-square-package-02-retry.wav",
+    "language": "en",
+    "symbol": "square",
+    "dimension": "package",
+    "purpose": "retry",
+    "script": "Find the shape with four equal sides and four corners. Choose that package.",
+    "sha256": "9b2d463c0a9e0a90802960c7fecea329903520126ef1dbc50764a055ccf1a950"
+  },
+  {
+    "file": "en/en-square-quantity-01-base.wav",
+    "language": "en",
+    "symbol": "square",
+    "dimension": "quantity",
+    "purpose": "base",
+    "script": "Show two dots in this exercise.",
+    "sha256": "ceb044e411a105d01b0cabcf331df85fedf0229df77e8141bab0d949a0bcc7bf"
+  },
+  {
+    "file": "en/en-square-quantity-02-retry.wav",
+    "language": "en",
+    "symbol": "square",
+    "dimension": "quantity",
+    "purpose": "retry",
+    "script": "Count one, two. Tap plus to add a dot or minus to remove one.",
+    "sha256": "015ac2b636784e09cb21ac147c1b0b48b2c0695cef85259b8f285c88e29b802a"
+  },
+  {
+    "file": "en/en-square-time-02-retry.wav",
+    "language": "en",
+    "symbol": "square",
+    "dimension": "time",
+    "purpose": "retry",
+    "script": "Look for the moon. The long hand points up and the short hand points to eight.",
+    "sha256": "51afcf568126e6ece87cdb23e155991e2abecc258991f4a77b6ad90b4a06f197"
+  },
+  {
+    "file": "en/en-square-time-01-base.wav",
+    "language": "en",
+    "symbol": "square",
+    "dimension": "time",
+    "purpose": "base",
+    "script": "Select the clock showing eight in the evening.",
+    "sha256": "ba4e86312a2947a11dac04b7766a2fcfd23f3976ece6c02073aeead3527e964b"
+  },
+  {
+    "file": "ta/ta-circle-package-02-retry.wav",
+    "language": "ta",
+    "symbol": "circle",
+    "dimension": "package",
+    "purpose": "retry",
+    "script": "பந்து மாதிரி வட்டமா இருக்குல்ல? அந்த அடையாளம் இருக்கிற பாக்கெட்டைத் தொடுங்க.",
+    "sha256": "5369209dd921d497d2fee3fd8b1231b2d2dc5f85ea58f8de2cd457639587da74"
+  },
+  {
+    "file": "ta/ta-circle-package-01-base.wav",
+    "language": "ta",
+    "symbol": "circle",
+    "dimension": "package",
+    "purpose": "base",
+    "script": "வட்டம் போட்ட பாக்கெட்டைத் தொடுங்க.",
+    "sha256": "63f35510acbf9013c348866edf8157d45792bda27471734206d7554bdf0fb6e3"
+  },
+  {
+    "file": "ta/ta-circle-quantity-02-retry.wav",
+    "language": "ta",
+    "symbol": "circle",
+    "dimension": "quantity",
+    "purpose": "retry",
+    "script": "ஒரு புள்ளி போதும். புள்ளி இல்லனா பிளஸ் அழுத்துங்க. அதிகமா இருந்தா மைனஸ் அழுத்துங்க.",
+    "sha256": "5082a133a389f0682b9be57ceb6ceb8f5d74db7366ffa651042c6c3d660d97de"
+  },
+  {
+    "file": "ta/ta-circle-quantity-01-base.wav",
+    "language": "ta",
+    "symbol": "circle",
+    "dimension": "quantity",
+    "purpose": "base",
+    "script": "ஒரே ஒரு புள்ளி மட்டும் காட்டுங்க.",
+    "sha256": "0422fa2305e20137c87e7b673acb8b983410c6a6960a0490308356af980ccba6"
+  },
+  {
+    "file": "ta/ta-circle-time-01-base.wav",
+    "language": "ta",
+    "symbol": "circle",
+    "dimension": "time",
+    "purpose": "base",
+    "script": "காலை எட்டு மணி காட்டுற கடிகாரத்தைத் தொடுங்க.",
+    "sha256": "498708bc5f33a72c7e8b5f271c810711068f383891dd94b954211afacf74b821"
+  },
+  {
+    "file": "ta/ta-circle-time-02-retry.wav",
+    "language": "ta",
+    "symbol": "circle",
+    "dimension": "time",
+    "purpose": "retry",
+    "script": "சூரியன் இருக்கிற கடிகாரத்தைப் பாருங்க. பெரிய முள் மேலே, சின்ன முள் எட்டுல. அதைத் தொடுங்க.",
+    "sha256": "5197aa78363093d08b1795d7818d6e6fdb0e69718fd5cf9bf144fb6a8709aa17"
+  },
+  {
+    "file": "ta/ta-square-package-01-base.wav",
+    "language": "ta",
+    "symbol": "square",
+    "dimension": "package",
+    "purpose": "base",
+    "script": "சதுரம் போட்ட பாக்கெட்டைத் தொடுங்க.",
+    "sha256": "4763bdb8d483af0eca61b968639311e20fb6306dd161329106238682d498c08a"
+  },
+  {
+    "file": "ta/ta-square-package-02-retry.wav",
+    "language": "ta",
+    "symbol": "square",
+    "dimension": "package",
+    "purpose": "retry",
+    "script": "நாலு பக்கமும் ஒரே அளவுல இருக்கிற சின்னத்தைப் பாருங்க. அது இருக்கிற பாக்கெட்டைத் தொடுங்க.",
+    "sha256": "b7a0afa8887ecdefea43f6e84618906934c9d2c44587b92dfc45030540ac2421"
+  },
+  {
+    "file": "ta/ta-square-quantity-02-retry.wav",
+    "language": "ta",
+    "symbol": "square",
+    "dimension": "quantity",
+    "purpose": "retry",
+    "script": "ஒண்ணு, ரெண்டு. குறைவா இருந்தா பிளஸ் அழுத்துங்க. அதிகமா இருந்தா மைனஸ் அழுத்துங்க.",
+    "sha256": "5763253aa3908625194c18c544fdebf16a7e9221f216fb51fb0ebf5889a435db"
+  },
+  {
+    "file": "ta/ta-square-quantity-01-base.wav",
+    "language": "ta",
+    "symbol": "square",
+    "dimension": "quantity",
+    "purpose": "base",
+    "script": "ரெண்டு புள்ளி காட்டுங்க.",
+    "sha256": "4347cb9c390f9e26a58576f00b67e61a97b058efdc7e3103a37b71264df364e3"
+  },
+  {
+    "file": "ta/ta-square-time-02-retry.wav",
+    "language": "ta",
+    "symbol": "square",
+    "dimension": "time",
+    "purpose": "retry",
+    "script": "நிலா இருக்கிற கடிகாரத்தைப் பாருங்க. பெரிய முள் மேலே, சின்ன முள் எட்டுல. அதைத் தொடுங்க.",
+    "sha256": "4a9236d79dd49519cb36c17d38f76183fff140e06cfb41e92e018f556c1c6107"
+  },
+  {
+    "file": "ta/ta-square-time-01-base.wav",
+    "language": "ta",
+    "symbol": "square",
+    "dimension": "time",
+    "purpose": "base",
+    "script": "ராத்திரி எட்டு மணி காட்டுற கடிகாரத்தைத் தொடுங்க.",
+    "sha256": "6dd9690633b74012455fc96c35f288428f288d39f8f7d5d6faf73146d58c51ea"
+  }
+]
