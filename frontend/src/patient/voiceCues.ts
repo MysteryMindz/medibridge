@@ -1,3 +1,4 @@
+import { languageNames } from './languageNames.mjs';
 export type VoiceDimension='package'|'quantity'|'time';
 const phrases:Record<string,VoiceDimension>={
   'எந்தப் பொட்டலம்':'package','எந்த பொட்டலம்':'package','பொட்டலத்தை விளக்குங்கள்':'package',
@@ -53,11 +54,27 @@ export const languages={
  ml:{label:'Malayalam',local:'മലയാളം',locale:'ml-IN',icon:'⬟'},
 } as const;
 export type Language=keyof typeof languages;
-export function announceLanguage(language:Language){
- if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
- const item=languages[language],voice=window.speechSynthesis.getVoices()
-  .find(v=>v.localService&&v.lang.toLowerCase().split('-')[0]===language);
- if(!voice)return; // No server speech fallback even for the static language name.
- const utterance=new SpeechSynthesisUtterance(item.local);utterance.lang=item.locale;utterance.voice=voice;
- window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+let promptPlayer: HTMLAudioElement | undefined;
+let announcement = 0;
+
+export function announceLanguage(language: Language) {
+  const current = ++announcement;
+  promptPlayer?.pause();
+  const speech = window.speechSynthesis;
+  speech?.cancel();
+  function playName() {
+    if (current !== announcement) return;
+    promptPlayer = new Audio('data:audio/wav;base64,' + languageNames[language]);
+    void promptPlayer.play().catch(() => {});
+  }
+  const voice = speech?.getVoices().find(v => v.localService && v.lang.toLowerCase().split('-')[0] === language);
+  if (!voice) {
+    playName();
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(languages[language].local);
+  utterance.lang = languages[language].locale;
+  utterance.voice = voice;
+  utterance.onerror = playName;
+  speech.speak(utterance);
 }
