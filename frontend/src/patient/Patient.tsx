@@ -184,6 +184,7 @@ function PatientSession({ initial }: { initial?: string }) {
   const [transferReady, setTransferReady] = useState(false);
   const [selectedObjects, setSelectedObjects] = useState<number[]>([]);
   const item = plan?.items[index];
+  const [choosePracticeLanguage, setChoosePracticeLanguage] = useState(false);
   const [guided, setGuided] = useState(false);
   const [advance, setAdvance] = useState<Dimension | null>(null);
   const [autoStart, setAutoStart] = useState(false);
@@ -192,7 +193,7 @@ function PatientSession({ initial }: { initial?: string }) {
   useEffect(() => {
     if (!autoStart || !plan || !item || busy || referenceOnly) return;
     setAutoStart(false);
-    if (distinct(plan) && firstOpening(plan.version_id)) void perform(() => start('package', true));
+    if (distinct(plan) && firstOpening(plan.version_id)) setChoosePracticeLanguage(true);
   }, [autoStart, plan, item, busy, referenceOnly]);
   useEffect(() => {
     if (!advance || busy || referenceOnly) return;
@@ -221,6 +222,7 @@ function PatientSession({ initial }: { initial?: string }) {
     audioUrl.current = '';
   }
   function reset() {
+    setChoosePracticeLanguage(false);
     setCameraFailed(false);
     setDecoded(false);
     setGuided(false);
@@ -308,7 +310,7 @@ function PatientSession({ initial }: { initial?: string }) {
       setBusy(false);
     }
   }
-  async function load(auth = token, lang = language) {
+  async function load(auth = token, lang = language, forPractice = false) {
     const epoch = connectionEpoch.current;
     if (!navigator.onLine) {
       goReference();
@@ -336,8 +338,12 @@ function PatientSession({ initial }: { initial?: string }) {
     setToken(auth);
     setPlan(p);
     setAutoStart(true);
-    setIndex(0);
+    const selected = p.items.findIndex(candidate => candidate.item_id === item?.item_id);
+    setIndex(forPractice && selected >= 0 ? selected : 0);
     setChanged(diff.predecessor_id ? Object.fromEntries(diff.changes.map((c) => [c.item_id, c.dimensions])) : {});
+    if (forPractice && p.version_id === plan?.version_id && selected >= 0 && distinct(p)) {
+      await start('package', true, lang);
+    }
   }
   async function play(asset: string, clipIndex?: number) {
     stopAudio();
@@ -366,7 +372,7 @@ function PatientSession({ initial }: { initial?: string }) {
     setTask(null);
     setRetry(null);
   }
-  async function start(dimension: Dimension, sequence = false) {
+  async function start(dimension: Dimension, sequence = false, taskLanguage = language) {
     const epoch = connectionEpoch.current;
     setGuided(sequence);
     setAdvance(null);
@@ -384,7 +390,7 @@ function PatientSession({ initial }: { initial?: string }) {
       version_id: plan.version_id,
       item_id: item.item_id,
       dimension,
-      language,
+      language: taskLanguage,
     });
     if (epoch !== connectionEpoch.current || locked.current) return;
     setTask(issued);
@@ -754,6 +760,25 @@ function PatientSession({ initial }: { initial?: string }) {
       <AskPerson />
     </button>
   );
+  const audioChoices = (
+    <nav aria-label="Audio languages">
+      {(Object.keys(languages) as Language[]).map((lang) => (
+        <button
+          key={lang}
+          aria-label={languages[lang].label}
+          aria-pressed={lang === language}
+          disabled={busy}
+          onClick={() => {
+            announceLanguage(lang);
+            void perform(() => load(token, lang, choosePracticeLanguage), true);
+          }}
+        >
+          <Icon name="voice" />
+          <span lang={lang}>{languages[lang].local}</span>
+        </button>
+      ))}
+    </nav>
+  );
   const feedback = (
     <div
       role="status"
@@ -1009,6 +1034,19 @@ function PatientSession({ initial }: { initial?: string }) {
           {helpButton}
           {feedback}
         </section>
+      ) : choosePracticeLanguage && item ? (
+        <section className="patient-card practice-language" aria-label="Choose audio before practice">
+          <div className="patient-actions" aria-hidden="true">
+            <Icon name="voice" />
+            <Icon name="next" />
+            <PracticePicture form={item.form} kind="package" symbol={item.symbol} />
+          </div>
+          {audioChoices}
+          <button disabled={busy} aria-label="Return to approved plan" onClick={reset}>
+            <Icon name="back" />
+          </button>
+          {feedback}
+        </section>
       ) : (
         <>
           <nav aria-label="Choose package">
@@ -1155,31 +1193,13 @@ function PatientSession({ initial }: { initial?: string }) {
                       </>
                     )}
                   </div>
-                  {languageMenu && (
-                    <nav aria-label="Audio languages">
-                      {(Object.keys(languages) as Language[]).map((lang) => (
-                        <button
-                          key={lang}
-                          aria-label={languages[lang].label}
-                          aria-pressed={lang === language}
-                          disabled={busy}
-                          onClick={() => {
-                            announceLanguage(lang);
-                            void perform(() => load(token, lang), true);
-                          }}
-                        >
-                          <Icon name="voice" />
-                          <span lang={lang}>{languages[lang].local}</span>
-                        </button>
-                      ))}
-                    </nav>
-                  )}
+                  {languageMenu && audioChoices}
                   {!task && !retry && !advance && (
                     <button
                       className="guided-replay"
                       aria-label="Practise again"
                       disabled={busy}
-                      onClick={() => void perform(() => start('package', true))}
+                      onClick={() => setChoosePracticeLanguage(true)}
                     >
                       <PracticePicture form={item.form} kind="package" symbol={item.symbol} />
                       <Icon name="refresh" />

@@ -1393,3 +1393,17 @@ dialog.viewfinder[open] {
 .patient .access-scan svg {width:clamp(36px,12vw,60px);height:auto}
 .patient .access-scan svg:nth-child(2) {width:25px;color:#ffcf63}
 .patient .access-camera video {display:block;width:100%;max-height:55svh;object-fit:cover;border-radius:18px;filter:blur(5px)}
+
+.patient .practice-language {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 24px 12px;
+}
+.practice-language .practice-picture {
+  width: 84px;
+}
+.patient .practice-language nav[aria-label="Audio languages"] button {
+  min-width: 128px;
+  min-height: 58px;
+}

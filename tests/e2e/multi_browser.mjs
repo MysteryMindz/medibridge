@@ -75,6 +75,7 @@ try {
     assert.doesNotMatch(await patient.locator('main').innerText(),/[\p{L}\p{N}]/u);
     assert(await patient.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
+  await button('English').click();
   await button('Choose circle').waitFor();
   await button('Return to approved plan').click();
   assert.equal(patient.url(),origin+'/patient');
@@ -122,6 +123,7 @@ try {
   for(const [shape,count,other] of [['circle',1,'square'],['square',2,'circle']]){
     await button('Package '+shape).click();
     await button('Practise again').click();
+    await button('Tamil').click();
     await button('Choose '+shape).click();
     await button('Check answer').click();
     for(let i=0;i<count;i++)await button('Add one object').click();
