@@ -1,6 +1,6 @@
 import { PatientInvite } from '../app/PatientInvite';
 import { HomeLink } from '../app/Landing';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { api } from '../app/api';
 import fixture from '../../../contracts/fixtures/complete-draft.json';
 import type { components } from '../generated/api';
@@ -75,6 +75,10 @@ function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>v
     notice(message.includes('EXTRACTION_TIMEOUT')?'Extraction timed out. Your saved draft is unchanged. Enter the fields manually from the source.':message,true);}finally{setBusy(false);}}
   function change(next:Input){setInput(next);setDirty(true);setConfirmed(false);}
   function updateItem(index:number,patch:Partial<Item>){change({...input,items:input.items.map((item,i)=>i===index?{...item,...patch}:item)});}
+  const [scanning,setScanning]=useState(false);
+  function upload(file:Blob){
+    void run(async()=>{if(file.size>8*1024*1024)throw new Error('Choose an image smaller than 8 MB.');const response=await fetch('/api/v1/assets',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file});const body=await response.json();if(!response.ok)throw new Error(body.code);const d=await api<Draft>('/drafts/from-source',token,'POST',{source_id:body.data.asset_id});await loadDraft(d);await refresh();notice('Source uploaded. Unknown fields remain blank until reviewed.');});
+  }
   async function showSource(reference:string){
     setPreview('');
     if(!reference.startsWith('asset:')) return;
@@ -175,7 +179,14 @@ function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>v
 <a href="#approval"><span>03</span>Approval</a>
 {plan?<a href="#packages"><span>04</span>Active packages</a>:<span aria-disabled="true"><span>04</span>After approval</span>}
 </div>
-<div id="source" className="toolbar"><label className="upload">Upload fictional prescription<input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(!file)return;void run(async()=>{if(file.size>8*1024*1024)throw new Error('Choose an image smaller than 8 MB.');const response=await fetch('/api/v1/assets',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file});const body=await response.json();if(!response.ok)throw new Error(body.code);const d=await api<Draft>('/drafts/from-source',token,'POST',{source_id:body.data.asset_id});await loadDraft(d);await refresh();notice('Source uploaded. Unknown fields remain blank until reviewed.');});}}/></label>
+<div id="source" className="toolbar">
+      <button disabled={busy} onClick={()=>setScanning(true)}>Scan prescription</button>
+      {scanning&&<PrescriptionCamera close={()=>setScanning(false)} upload={upload}/>}
+      <label className="upload">Upload fictional prescription<input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{
+        const file=e.target.files?.[0];
+        e.target.value='';
+        if(file)upload(file);
+      }}/></label>
       <button className="quiet" disabled={busy} onClick={()=>{setInput({...fixture,patient_id:input.patient_id} as Input);setDraft(null);setDirty(true);setConfirmed(false);setTag(null);setPreview('');notice('Fictional example loaded. Save it before approval.');}}>Load fictional example</button>
       <label className="saved-label">Saved drafts<select value={draft?.id??''} onChange={e=>{const d=drafts.find(x=>x.id===e.target.value);if(d)void run(()=>loadDraft(d));}}><option value="">Select a saved draft{dirty?' (discards edits)':''}</option>{drafts.map(d=><option key={d.id} value={d.id}>{d.approved?'Approved':'Draft'} · {d.id.slice(0,8)} · revision {d.revision}</option>)}</select></label></div>
       <div className="review-prompt"><strong>{nextStep}</strong><a href={!input.source_reference.trim()?'#source-ref':concerns.length||!input.items.length?'#instructions':'#approval'}>Go to section ↓</a></div>
@@ -220,4 +231,62 @@ function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>v
     <aside className={error?'error':''} role="status" aria-live="polite">{busy?'Working…':status}{!busy&&status&&<button aria-label="Dismiss message" onClick={()=>notice('')}>×</button>}</aside>
     <footer>Prototype scope: fixed oral-solid regimens · patient events are self-reports · package association does not prove contents or ingestion.</footer>
   </main>;
+}
+
+
+function PrescriptionCamera({close,upload}:{close:()=>void;upload:(file:Blob)=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const video=useRef<HTMLVideoElement>(null);
+  const [ready,setReady]=useState(false);
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    dialog.current?.showModal();
+    let disposed=false;
+    let stream:MediaStream|undefined;
+    function stop(){stream?.getTracks().forEach(track=>track.stop());}
+    async function start(){
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({
+          video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false,
+        });
+        if(disposed||!video.current){stop();return;}
+        video.current.srcObject=stream;
+        await video.current.play();
+      }catch{
+        stop();
+        if(!disposed)setError('Camera unavailable. Allow camera access over HTTPS or upload a photo.');
+      }
+    }
+    void start();
+    const hide=()=>{if(document.hidden)close();};
+    document.addEventListener('visibilitychange',hide);
+    return ()=>{disposed=true;stop();document.removeEventListener('visibilitychange',hide);};
+  },[]);
+  function capture(){
+    const source=video.current;
+    if(!source?.videoWidth||!source.videoHeight)return;
+    setReady(false);
+    const canvas=document.createElement('canvas');
+    const scale=Math.min(1,3000/Math.max(source.videoWidth,source.videoHeight));
+    canvas.width=Math.round(source.videoWidth*scale);
+    canvas.height=Math.round(source.videoHeight*scale);
+    canvas.getContext('2d')!.drawImage(source,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{
+      if(!dialog.current?.open)return;
+      if(!blob){setError('Capture failed. Close and upload a photo.');return;}
+      close();
+      upload(blob);
+    },'image/jpeg',0.92);
+  }
+  return <dialog ref={dialog} aria-label="Prescription camera" onCancel={close}
+    style={{width:'min(92vw,42rem)',border:0,borderRadius:20,padding:20}}>
+    <h2>Scan prescription</h2>
+    <p>Fictional prescriptions only. Fit the entire page in the frame.</p>
+    {error?<p role="alert">{error}</p>:<video ref={video} muted playsInline onPlaying={()=>setReady(true)}
+      style={{width:'100%',maxHeight:'55dvh',background:'#132c32',borderRadius:12}}/>}
+    <div className="toolbar">
+      <button disabled={!ready||!!error} onClick={capture}>Capture and upload</button>
+      <button className="quiet" onClick={close}>Cancel</button>
+    </div>
+  </dialog>;
 }

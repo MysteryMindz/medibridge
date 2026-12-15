@@ -155,6 +155,23 @@ try {
   assert.equal(await reviewer.getByLabel('Patient access',{exact:true}).count(),0);
   await profiles.selectOption(first);
   await reviewer.getByRole('button',{name:'Create patient access QR'}).waitFor();
+  await reviewer.evaluate(()=>{
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+      const canvas=document.createElement('canvas');
+      const ctx=canvas.getContext('2d');
+      const stream=canvas.captureStream(10);
+      window.testTrack=stream.getVideoTracks()[0];
+      const timer=setInterval(()=>{
+        if(window.testTrack.readyState==='ended')clearInterval(timer);
+        ctx.fillText('Fictional prescription',10,30);
+      },80);
+      return stream;
+    }});
+  });
+  await reviewer.getByText('Scan prescription',{exact:true}).click();
+  await reviewer.getByText('Capture and upload').click();
+  await reviewer.getByText('Request draft extraction').waitFor();
+  assert.equal(await reviewer.evaluate(()=>window.testTrack.readyState),'ended');
   if(process.env.MB_TEST_PASSWORD){
     const staff=await context.newPage();
     await staff.goto(origin+'/reviewer');
