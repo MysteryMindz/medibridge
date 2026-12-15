@@ -107,7 +107,7 @@ def test_invalid_model_configuration_preserves_manual_runtime(tmp_path, monkeypa
 
 @pytest.mark.parametrize("status, clue", [(429, "quota"), (503, "server error"),
                                          (403, "configured model"), (200, "validated")])
-def test_provider_guidance_is_sanitized_and_does_not_retry(tmp_path, status, clue):
+def test_provider_guidance_is_sanitized_and_retries_only_transient_errors(tmp_path, status, clue):
     import httpx
     from app.providers.gemini import GeminiExtractor
     calls = []
@@ -119,7 +119,7 @@ def test_provider_guidance_is_sanitized_and_does_not_retry(tmp_path, status, clu
     with TestClient(create_app(tmp_path / "demo.db", SESSIONS, extractor=adapter)) as client:
         draft = source_draft(client)
         response = call(client, "POST", f"/drafts/{draft['id']}/extract", body={"expected_revision": 1})
-        assert response.status_code == 503 and calls == [1]
+        assert response.status_code == 503 and len(calls) == (3 if status in (429, 503) else 1)
         assert clue in response.json()["details"][0]
         assert "private-" not in response.text
         saved = call(client, "GET", f"/drafts/{draft['id']}").json()["data"]
