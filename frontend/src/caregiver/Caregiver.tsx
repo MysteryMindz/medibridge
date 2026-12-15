@@ -2,6 +2,7 @@ import { HomeLink } from '../app/Landing';
 import { useState } from 'react';
 import { api } from '../app/api';
 import './caregiver.css';
+import { Icon } from '../patient/Pictures';
 type Intelligence = {
   interpretation: string;
   comprehension: {
@@ -73,73 +74,163 @@ export function Caregiver() {
       setBusy(false);
     }
   }
+  const pending = help.filter((h) => !h.resolved);
+  const issues =
+    insight?.comprehension.filter(
+      (c) =>
+        c.current &&
+        (c.recurring_difficulty ||
+          summary?.unresolved_dimensions?.some(
+            (d) => d.item_id === c.item_id && d.dimension === c.dimension,
+          )),
+    ) ?? [];
   return (
     <main className="caregiver">
       <header>
-        <HomeLink />
-        <p className="demo-label">Fictional demonstration</p>
-        <h1>Caregiver evidence</h1>
-        <p>Review requests for help, practice attempts and patient reports.</p>
+        <div className="care-brand">
+          <HomeLink />
+          <p className="demo-label">Fictional demonstration</p>
+        </div>
+        <h1>Caregiver dashboard</h1>
+        <p>Review help requests, practice checks and patient self-reports.</p>
       </header>
-      <section>
-        <label>
-          Caregiver credential
-          <input
-            disabled={busy}
-            type="password"
-            autoComplete="off"
-            value={token}
-            onChange={(e) => {
-              setToken(e.target.value);
-              setInsight(null);
-              setConnected(false);
-              setSummary(null);
-              setHelp([]);
-            }}
-          />
-        </label>
-        <button disabled={busy || !token} onClick={() => void refresh()}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (token && !busy) void refresh();
+        }}
+      >
+        {' '}
+        {!connected && (
+          <>
+            <label>
+              Caregiver credential
+              <input
+                disabled={busy}
+                type="password"
+                autoComplete="off"
+                value={token}
+                onChange={(e) => {
+                  setToken(e.target.value);
+                  setInsight(null);
+                  setConnected(false);
+                  setSummary(null);
+                  setHelp([]);
+                }}
+              />
+            </label>
+          </>
+        )}
+        <button disabled={busy || !token}>
+          {connected && <Icon name="refresh" />}
           {busy ? 'Loading…' : connected ? 'Refresh evidence' : 'Open caregiver view'}
         </button>
-      </section>
+        {connected && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setConnected(false);
+              setToken('');
+              setInsight(null);
+              setHelp([]);
+              setSummary(null);
+            }}
+          >
+            Close view
+          </button>
+        )}
+      </form>
       {error && <p role="alert">{error}</p>}
       {summary && insight && (
         <>
           <nav className="evidence-overview" aria-label="Evidence for follow-up">
             <a href="#help">
-              <b>{help.filter((h) => !h.resolved).length}</b>Open help requests
+              <Icon name="clock" />
+              <b>{pending.length}</b>Pending help
             </a>
-            <a href="#understanding">
-              <b>{insight.comprehension.filter((c) => c.current && c.recurring_difficulty).length}</b>
-              Current checks with repeated difficulty
+            <a href="#checks">
+              <Icon name="bell" />
+              <b>{issues.length}</b>Checks to review
             </a>
             <a href="#reports">
-              <b>{summary.reports?.length ?? '—'}</b>Patient self-reports
+              <Icon name="check" />
+              <b>{summary.reports?.length ?? '—'}</b>Self-reports
             </a>
           </nav>
+          <div className="care-grid">
+            <section id="help">
+              <h2>Help requests</h2>
+              {help.length ? (
+                <ul>
+                  {[...pending, ...help.filter((h) => h.resolved)].map((h) => (
+                    <li key={h.id} className={h.resolved ? '' : 'attention'}>
+                      <strong>{h.reason.replaceAll('_', ' ')}</strong>
+                      {h.item_id && ' · ' + h.item_id} · {h.resolved ? 'Resolved' : 'Awaiting review'} ·{' '}
+                      {eventTime(h.at)}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No help requests recorded.</p>
+              )}
+              <p>No external notification is sent.</p>
+            </section>
+
+            <section id="checks">
+              <h2>Practice follow-up</h2>
+              {issues.length ? (
+                <ul>
+                  {issues.map((i) => (
+                    <li key={i.item_id + '/' + i.dimension} className="attention">
+                      <strong>
+                        {i.item_id} · {i.dimension.replaceAll('_', ' ')}
+                      </strong>
+                      <small>
+                        {i.recurring_difficulty ? 'Repeated difficulty' : 'Unresolved check'} ·{' '}
+                        {i.incorrect_attempts} incorrect of {i.attempts}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>
+                  {insight.comprehension.some((c) => c.current)
+                    ? 'No current checks flagged.'
+                    : 'No current practice results yet.'}
+                </p>
+              )}
+              <a href="#understanding">Review all checks →</a>
+            </section>
+          </div>
           <section id="reports">
             <h2>Patient self-reports</h2>
             <p>
-              A scan checks enrollment only. A self-report cannot confirm ingestion. If no report appears,
-              the outcome is unknown.
+              A scan checks package enrollment. Self-reports do not verify ingestion. Without a report, the
+              outcome is unknown.
             </p>
             {summary.reports?.length ? (
               <ul>
-                {summary.reports.map((r) => (
-                  <li key={r.id}>
-                    <strong>Patient reported</strong> · {r.item_id}
-                    <br />
-                    Scheduled slot: {r.occurrence_id.replace('T', ' · ')}
-                    <br />
-                    Recorded: {eventTime(r.reported_at)}
-                  </li>
-                ))}
+                {[...summary.reports]
+                  .sort((a, b) => Date.parse(b.reported_at) - Date.parse(a.reported_at))
+                  .map((r) => (
+                    <li key={r.id}>
+                      <strong>
+                        <Icon name="check" /> Reported taken
+                      </strong>{' '}
+                      · {r.item_id}
+                      <br />
+                      Scheduled slot: {r.occurrence_id.replace('T', ' · ')}
+                      <br />
+                      Recorded: {eventTime(r.reported_at)}
+                    </li>
+                  ))}
               </ul>
             ) : (
               <p>No patient self-reports recorded.</p>
             )}
           </section>
-          <section>
+          <section id="understanding">
             <h2>Understanding checks</h2>
             <p>
               Unresolved dimensions:{' '}
@@ -159,7 +250,7 @@ export function Caregiver() {
             </details>
           </section>
           {insight && (
-            <section id="understanding">
+            <section>
               <h2>Comprehension evidence map</h2>
               <p>{insight.interpretation}</p>
               {[true, false].map((current) => (
@@ -197,23 +288,6 @@ export function Caregiver() {
               </ul>
             </section>
           )}
-          <section id="help">
-            <h2>Help requests</h2>
-            {help.length ? (
-              <ul>
-                {help.map((h) => (
-                  <li key={h.id} className={h.resolved ? '' : 'attention'}>
-                    <strong>{h.reason.replaceAll('_', ' ')}</strong>
-                    {h.item_id && ' · ' + h.item_id} · {h.resolved ? 'Resolved' : 'Awaiting review'} ·{' '}
-                    {eventTime(h.at)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No help requests recorded.</p>
-            )}
-            <p>Requests stay in this prototype. No external notification is sent.</p>
-          </section>
         </>
       )}
     </main>

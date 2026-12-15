@@ -75,3 +75,7 @@ Verified Chromium first open, exit and reload, replay, server-directed retry, pr
 - Full-screen camera guide, photo fallback, automatic package check after explicit schedule selection, and a retry button on rejection.
 - A matching package still requires any configured appearance check and a separate self-report tap. Scanning alone records no ingestion.
 - Tested with fictional QR images and a simulated camera in Chromium. Physical phone focus, permissions and vibration still need device testing.
+
+### Caregiver dashboard
+
+Linked counts show open requests, current unresolved or repeatedly difficult practice checks, and patient self-reports across plans. No caregiver schedule is available to infer pending doses. Closing the view clears the in-memory credential and evidence. Tested with fictional data in Chromium.
