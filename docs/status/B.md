@@ -65,3 +65,7 @@ Branch `feature/experience-final` from `a13b4da`. Implementation commits `63b036
 - Patient screens now use the cream and navy landing palette with warm accents. Shape-labelled pouches are also used in the print view. The landing preview keeps its existing artwork.
 - The sliders button opens optional practice cues and manual tag entry. Camera and photo remain on the plan. Help stays in the header.
 - Production build, 12 utility tests and the updated Chromium regression passed with fictional fixtures. Verified two-item switching, visual retry, scan rejection, separate report, print and manual entry focus. Two-object replay starts highlights 480 ms apart and reduced motion disables them. Physical testing and language review remain pending.
+
+### Guided practice
+First open starts package practice for the selected medicine once per approved version in this browser. An opaque version marker is stored locally, with in-memory fallback. This is a display preference only. A new browser may show the guide again. Use the back arrow to leave, or the single replay button to start the selected packet again. Successful backend checks advance package → quantity → time. No attempts are submitted by the animation. Server limits apply across replays. The optional alternate quantity check is under plan tools after eligible success.
+Verified Chromium first open, exit and reload, replay, server-directed retry, progression, completion, second medicine, and existing scan/report regression. Fictional fixtures only.

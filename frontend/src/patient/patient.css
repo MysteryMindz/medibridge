@@ -1158,3 +1158,87 @@ body:has(.patient),
     }
   }
 }
+
+.patient .guided-replay {
+  display: flex;
+  margin: 12px auto;
+  width: calc(100% - 28px);
+  background: #f7e7c6;
+  border: none;
+  gap: 14px;
+  padding: 6px;
+  position: relative;
+}
+.guided-replay .practice-picture,
+.practice-model .practice-picture {
+  width: 86px;
+  height: 64px;
+}
+.guided-replay .updated-dot {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: #ae4630;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.guided-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto;
+  gap: 32px;
+}
+.guided-steps span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e1eeeb;
+  color: #32535d;
+}
+.guided-steps span + span:before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  width: 32px;
+  height: 3px;
+  background: #9dbebb;
+}
+.guided-steps span[aria-current] {
+  background: #ffcf63;
+  color: #031926;
+  outline: 2px solid #031926;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.guided-steps .finished {
+  background: #17606b;
+  color: white;
+}
+.practice-model {
+  background: #fff3d6;
+  padding-top: 10px;
+}
+.patient .active-plan .practice-model + .practice {
+  margin-top: 0;
+  padding-top: 6px;
+  position: relative;
+}
+.practice-model + .practice .back-plan {
+  position: absolute;
+  left: 10px;
+  top: -63px;
+}
+.patient .practice-model + .practice button[aria-pressed='true'] {
+  outline: 3px solid #17606b;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guided-steps .finished svg {
+    animation: count-in 0.3s ease-out;
+  }
+}

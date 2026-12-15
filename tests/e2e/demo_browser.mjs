@@ -37,7 +37,12 @@ try{
   await p.getByLabel('Patient credential',{exact:true}).fill('patient');
   await check('login');
   await button('Open plan').click();
-  await button('Practice quantity').waitFor();await check('plan');
+  await button('Choose circle').waitFor();await check('automatic package practice');
+  await button('Return to approved plan').click();
+  await p.reload();
+  await p.getByLabel('Patient credential',{exact:true}).fill('patient');
+  await button('Open plan').click();
+  await button('Practise again').waitFor();await check('returning plan');
   await p.getByLabel('Plan tools',{exact:true}).click();
   await button('Print approved visual plan').waitFor();
   await check('wordless plan tools');
@@ -93,7 +98,8 @@ try{
   await p.getByLabel('Plan tools',{exact:true}).click();
   await button('Enable personal practice cues').click();
   await button('End session').waitFor({state:'hidden'});
-  await button('Practice quantity').click();
+  await button('Practise again').click();
+  await button('Choose circle').click();await button('Check answer').click();
   await button('Add one object').click();await button('Add one object').click();
   await button('Check answer').click();
   await button('Try again with a fresh task').waitFor();await check('retry');
@@ -106,6 +112,9 @@ try{
   await button('Add one object').click();
   await button('Check answer').click();
   await p.getByRole('status',{name:'Check passed'}).waitFor();await check('passed');
+  await button('Choose 08:00').click();await button('Check answer').click();
+  await p.locator('.guided-steps .finished').nth(2).waitFor();
+  await p.getByLabel('Plan tools',{exact:true}).click();
   await button('Check quantity using another format').click();
   await button('Select object position 4').click();
   await check('alternate quantity format');
@@ -116,13 +125,13 @@ try{
   await p.getByRole('region',{name:'Previously approved reference only. Connect and refresh before acting.'}).waitFor();
   assert.equal(await button('Validate package association').count(),0);
   assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
-  assert.equal(await button('Practice quantity').count(),0);
+  assert.equal(await button('Practise again').count(),0);
   await check('offline status');
   await p.context().setOffline(false);
   // Connectivity alone must not restore report permissions.
   assert.equal(await button('Validate package association').count(),0);
   await button('Reconnect and check current plan').click();
-  await button('Practice quantity').waitFor();
+  await button('Practise again').waitFor();
 
   await button('Scan package QR').click();
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
