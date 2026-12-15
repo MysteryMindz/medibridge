@@ -1,14 +1,14 @@
 """One-time handoff for the single-process fictional demo.
 
-Only token digests live in memory. All grant access occurs under the same
-SQLite BEGIN IMMEDIATE lock as plan changes. Restarts invalidate every grant.
+Short grants live in memory. Personal device digests live in SQLite. All grant access occurs under the same
+SQLite BEGIN IMMEDIATE lock as plan changes. Restarts invalidate short grants.
 """
 from datetime import datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
 from typing import NamedTuple
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field
 
 from ..core.models import Model
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/v1")
 
 
 class InviteRequest(Model):
+    personal: bool = False
     version_id: str = Field(min_length=1, max_length=128)
 
 
@@ -39,6 +40,8 @@ class Grant(NamedTuple):
     patient: str
     version: str
     expires: datetime
+    personal: bool = False
+    device: bytes | None = None
 
 
 def digest(token):
@@ -65,7 +68,9 @@ class Handoffs:
                 (grant.patient, grant.version),
             ).fetchone():
                 raise Failure("AUTH_REQUIRED", 401)
-            return {"patient_id": grant.patient, "role": "patient",
+            if grant.device and not paired(db, grant.device, now(request)):
+                raise Failure("AUTH_REQUIRED", 401)
+            return {"device": grant.device, "patient_id": grant.patient, "role": "patient",
                     "actor": "patient-invite", "granted_version": grant.version}
 
 
@@ -84,12 +89,12 @@ def issue(body: InviteRequest, request: Request, who=Depends(identity)):
         token = token_urlsafe(32)
         expires = instant + timedelta(minutes=3)
         event(db, who, "PATIENT_INVITE_CREATED", body.version_id, instant)
-        invites[digest(token)] = Grant(who["patient_id"], body.version_id, expires)
+        invites[digest(token)] = Grant(who["patient_id"], body.version_id, expires, body.personal)
         return result(request, {"token": token, "expires_at": expires})
 
 
 @router.post("/patient/redeem", response_model=Reply[PatientAccess])
-def redeem(body: RedeemRequest, request: Request):
+def redeem(body: RedeemRequest, request: Request, response: Response):
     state = request.app.state
     with state.database.transaction() as db:
         instant = now(request)
@@ -100,9 +105,67 @@ def redeem(body: RedeemRequest, request: Request):
             (grant.patient, grant.version),
         ).fetchone():
             raise Failure("INVITE_INVALID", 401)
-        credential = token_urlsafe(32)
+        if paired(db, cookie_digest(request), instant):
+            raise Failure("DEVICE_ALREADY_PAIRED", 409)
+        device = None
+        if grant.personal:
+            secret = token_urlsafe(32)
+            device = digest(secret)
+            db.execute("DELETE FROM paired_devices WHERE expires<=?", (instant.timestamp(),))
+            db.execute("INSERT INTO paired_devices VALUES(?,?,?)",
+                       (device, grant.patient, instant.timestamp() + WEEK))
+            response.set_cookie(COOKIE, secret, max_age=WEEK, secure=True,
+                                httponly=True, samesite="strict", path="/")
         event(db, {"patient_id": grant.patient, "actor": "patient-invite"},
               "PATIENT_INVITE_REDEEMED", grant.version, instant)
-        state.handoffs.credentials[digest(credential)] = Grant(
-            grant.patient, grant.version, instant + timedelta(minutes=30))
-        return result(request, {"credential": credential})
+        return session(request, grant.patient, grant.version, instant, device)
+
+
+COOKIE = "__Host-mb-return"
+WEEK = 7 * 86400
+
+
+def cookie_digest(request):
+    return digest(request.cookies.get(COOKIE, ""))
+
+
+def paired(db, key, instant):
+    return db.execute("SELECT patient FROM paired_devices WHERE digest=? AND expires>?",
+                      (key, instant.timestamp())).fetchone()
+
+
+def session(request, patient, version, instant, device):
+    credential = token_urlsafe(32)
+    request.app.state.handoffs.credentials[digest(credential)] = Grant(
+        patient, version, instant + timedelta(minutes=30), device=device)
+    return result(request, {"credential": credential})
+
+
+@router.post("/patient/resume", response_model=Reply[PatientAccess])
+def resume(request: Request):
+    if request.headers.get("x-mb-return") != "1" or request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+        raise Failure("FORBIDDEN", 403)
+    with request.app.state.database.transaction() as db:
+        instant = now(request)
+        request.app.state.handoffs.prune(instant)
+        device = cookie_digest(request)
+        row = paired(db, device, instant)
+        active = row and db.execute("SELECT version FROM active WHERE patient=?", (row["patient"],)).fetchone()
+        if not active:
+            raise Failure("AUTH_REQUIRED", 401)
+        return session(request, row["patient"], active["version"], instant, device)
+
+
+@router.post("/reviewer/revoke-devices")
+def revoke_devices(request: Request, who=Depends(identity)):
+    require(who, "reviewer")
+    state = request.app.state
+    with state.database.transaction() as db:
+        patient = who["patient_id"]
+        db.execute("DELETE FROM paired_devices WHERE patient=?", (patient,))
+        for store in (state.handoffs.invites, state.handoffs.credentials):
+            for key, grant in list(store.items()):
+                if grant.patient == patient:
+                    del store[key]
+        event(db, who, "PATIENT_DEVICES_REVOKED", patient, now(request))
+        return result(request, {"revoked": True})

@@ -37,6 +37,7 @@ def test_one_time_atomic_patient_only_and_no_token_in_audit(demo):
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda _: redeem(client, token), range(2)))
     assert sorted(r.status_code for r in results) == [200, 401]
+    assert all("set-cookie" not in r.headers for r in results)
     credential = next(r.json()["data"]["credential"] for r in results if r.is_success)
     assert call(client, "GET", "/patient/plan", credential).json()["data"]["version_id"] == version
     assert call(client, "GET", "/reviewer/plan", credential).status_code == 403
@@ -72,3 +73,29 @@ def test_version_change_invalidates_invites_and_sessions(demo):
     assert approve(client, draft(client), version).is_success
     assert redeem(client, pending).status_code == 401
     assert call(client, "GET", "/patient/plan", credential).status_code == 401
+
+
+def test_personal_return_and_revocation(demo):
+    client, clock = demo
+    client.base_url = "https://testserver"
+    version = approve(client, draft(client)).json()["data"]["version_id"]
+    headers = {"X-MB-Return": "1"}
+    url = "/api/v1/patient/resume"
+    assert client.post(url, headers=headers).status_code == 401
+    for revoke in (True, False):
+        invite = call(client, "POST", "/reviewer/invites", "reviewer",
+                      {"version_id": version, "personal": True})
+        response = redeem(client, invite.json()["data"]["token"])
+        cookie = response.headers["set-cookie"].lower()
+        assert all(flag in cookie for flag in ("secure", "httponly", "samesite=strict"))
+        clock[0] += timedelta(minutes=31)
+        assert client.post(url).status_code == 403
+        auth = client.post(url, headers=headers).json()["data"]["credential"]
+        assert call(client, "GET", "/patient/plan", auth).is_success
+        if revoke:
+            assert call(client, "POST", "/reviewer/revoke-devices", "caregiver", {}).status_code == 403
+            assert call(client, "POST", "/reviewer/revoke-devices", "reviewer", {}).is_success
+        else:
+            clock[0] += timedelta(days=7)
+        assert client.post(url, headers=headers).status_code == 401
+        assert call(client, "GET", "/patient/plan", auth).status_code == 401

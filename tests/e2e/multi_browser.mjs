@@ -27,6 +27,7 @@ try {
   await reviewer.goto(origin+'/reviewer');
   await reviewer.getByLabel('Reviewer credential',{exact:true}).fill(credential('reviewer'));
   await reviewer.getByRole('button',{name:'Connect workspace'}).click();
+  await reviewer.getByLabel(/Patient agrees/).check();
   await reviewer.getByRole('button',{name:'Create patient access QR'}).click();
   const image=await reviewer.getByAltText('Single-use patient access QR').evaluate(async img=>{
     await img.decode();
@@ -117,6 +118,17 @@ try {
   await caregiver.getByRole('button',{name:'Open caregiver view'}).click();
   await caregiver.locator('#reports li').nth(1).waitFor();
   assert.equal(await caregiver.locator('#reports li').count(),2);
+  const resumed=patient.waitForResponse(r=>r.url().endsWith('/patient/resume'));
+  await patient.reload();
+  assert.equal((await resumed).status(),200);
+  await button('Package circle').waitFor();
+  await wordless();
+  reviewer.once('dialog',dialog=>dialog.accept());
+  const revoked=reviewer.waitForResponse(r=>r.url().endsWith('/reviewer/revoke-devices'));
+  await reviewer.getByRole('button',{name:'Disconnect all patient phones'}).click();
+  assert.equal((await revoked).status(),200);
+  await patient.reload();
+  await scan.waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: decoded invite, wordless login, replay rejection, two quantity checks, swapped tags rejected, two caregiver reports.');
 } finally {await browser.close()}

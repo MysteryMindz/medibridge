@@ -54,6 +54,11 @@ def current(db, who, version=None):
     row = db.execute('SELECT version FROM active WHERE patient=?', (who['patient_id'],)).fetchone()
     if not row:
         raise Failure('REVIEW_REQUIRED')
+    if who.get("device") and not db.execute(
+        "SELECT 1 FROM paired_devices WHERE digest=? AND patient=?",
+        (who["device"], who["patient_id"]),
+    ).fetchone():
+        raise Failure("AUTH_REQUIRED", 401)
     if who.get('granted_version', row['version']) != row['version']:
         raise Failure('AUTH_REQUIRED', 401)
     if version is not None and row['version'] != version:

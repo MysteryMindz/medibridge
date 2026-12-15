@@ -66,7 +66,7 @@ export function Patient({ patientSession }: { patientSession?: string }) {
 function PatientSession({ initial }: { initial?: string }) {
   const [rejected, setRejected] = useState(false);
   const [printing, setPrinting] = useState(false);
-  const [joining, setJoining] = useState(Boolean(initial) || location.hash.startsWith('#invite='));
+  const [joining, setJoining] = useState(true);
   const [audioLive, setAudioLive] = useState<number | null>(null);
   const [manual, setManual] = useState(false);
   const [completed, setCompleted] = useState<Dimension | null>(null);
@@ -80,7 +80,22 @@ function PatientSession({ initial }: { initial?: string }) {
       history.replaceState(null, '', location.pathname);
       void joinPlan(invite);
     } else if (initial) void perform(() => load(initial), true).finally(() => setJoining(false));
+    else void resumePlan();
   }, [initial]);
+
+  async function resumePlan() {
+    setJoining(true);
+    try {
+      const response = await fetch('/api/v1/patient/resume', {
+        method:'POST', headers:{'X-MB-Return':'1'}, cache:'no-store', redirect:'error',
+      });
+      if (response.status === 401) return;
+      if (!response.ok) throw Error('RETURN_FAILED');
+      const {data} = await response.json();
+      await perform(() => load(data.credential), true);
+    } catch { setSignal('error'); }
+    finally { setJoining(false); }
+  }
 
   const [credential, setCredential] = useState(''),
     [token, setToken] = useState(''),
@@ -263,6 +278,7 @@ function PatientSession({ initial }: { initial?: string }) {
         setPlan(null);
         setToken('');
         setCredential('');
+        if (token && !initial && /AUTH_REQUIRED|UNAUTHORIZED/.test(e.message)) window.location.reload();
       } else if (e instanceof TypeError && token && (allowRecovery || !navigator.onLine)) goReference();
       if (e instanceof Error && /WRONG_PACKAGE|UNKNOWN_TAG|TAG_REVOKED|INVALID_TAG/.test(e.message))
         setRejected(true);

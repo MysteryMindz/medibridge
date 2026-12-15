@@ -1247,6 +1247,62 @@
         }
       }
     },
+    "/api/v1/patient/resume": {
+      "post": {
+        "summary": "Resume",
+        "operationId": "resume_api_v1_patient_resume_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_PatientAccess_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviewer/revoke-devices": {
+      "post": {
+        "summary": "Revoke Devices",
+        "operationId": "revoke_devices_api_v1_reviewer_revoke_devices_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/drafts": {
       "post": {
         "summary": "Create Draft",
@@ -2288,6 +2344,11 @@
       },
       "InviteRequest": {
         "properties": {
+          "personal": {
+            "type": "boolean",
+            "title": "Personal",
+            "default": false
+          },
           "version_id": {
             "type": "string",
             "maxLength": 128,
