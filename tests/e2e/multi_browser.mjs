@@ -80,6 +80,14 @@ try {
   assert.equal(patient.url(),origin+'/patient');
   assert.equal(await patient.getByLabel('Plan changed').count(),0);
   await wordless();
+  for(const [before,after] of [['English','Tamil'],['Tamil','English']]){
+    await button('Choose audio language: '+before).click();
+    await button(after).waitFor();
+    await wordless();
+    await button(after).click();
+    await button('Choose audio language: '+after).waitFor();
+    await wordless();
+  }
   const replay=await context.newPage();
   const denied=replay.waitForResponse(r=>r.url().endsWith('/patient/redeem'));
   await replay.goto(link);
