@@ -99,3 +99,36 @@ def test_personal_return_and_revocation(demo):
             clock[0] += timedelta(days=7)
         assert client.post(url, headers=headers).status_code == 401
         assert call(client, "GET", "/patient/plan", auth).status_code == 401
+
+
+def test_caregiver_consent_separation_and_revocation(demo):
+    client, clock = demo
+    version = approve(client, draft(client)).json()["data"]["version_id"]
+    def invite(consent=True, role="reviewer"):
+        return call(client, "POST", "/reviewer/caregiver-invites", role,
+                    {"version_id": version, "consent_confirmed": consent})
+
+    def accept(token):
+        return client.post("/api/v1/caregiver/redeem", json={"token": token})
+
+    assert invite(False).status_code == 400
+    assert invite(role="patient").status_code == 403
+    patient = issue(client, version).json()["data"]["token"]
+    assert accept(patient).status_code == 401
+    old = invite().json()["data"]["token"]
+    code = invite().json()["data"]["token"]
+    assert accept(old).status_code == 401
+    assert redeem(client, code).status_code == 401
+    credential = accept(code).json()["data"]["credential"]
+    assert accept(code).status_code == 401
+    assert call(client, "GET", "/caregiver/summary", credential).is_success
+    assert call(client, "GET", "/patient/plan", credential).status_code == 403
+    assert issue(client, version, credential).status_code == 403
+    pending = invite().json()["data"]["token"]
+    assert call(client, "POST", "/reviewer/revoke-caregivers", "reviewer", {}).is_success
+    assert accept(pending).status_code == 401
+    assert call(client, "GET", "/caregiver/summary", credential).status_code == 401
+    assert redeem(client, patient).is_success
+    expired = invite().json()["data"]["token"]
+    clock[0] += timedelta(minutes=4)
+    assert accept(expired).status_code == 401

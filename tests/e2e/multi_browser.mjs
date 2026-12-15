@@ -29,7 +29,7 @@ try {
   await reviewer.getByRole('button',{name:'Connect workspace'}).click();
   await reviewer.getByLabel(/Patient agrees/).check();
   await reviewer.getByRole('button',{name:'Create patient access QR'}).click();
-  const image=await reviewer.getByAltText('Single-use patient access QR').evaluate(async img=>{
+  const pixelsFor=label=>reviewer.getByAltText(label).evaluate(async img=>{
     await img.decode();
     const c=document.createElement('canvas');
     c.width=img.naturalWidth;c.height=img.naturalHeight;
@@ -37,6 +37,7 @@ try {
     ctx.drawImage(img,0,0);
     return {pixels:Array.from(ctx.getImageData(0,0,c.width,c.height).data),w:c.width,h:c.height};
   });
+  const image=await pixelsFor('Single-use patient access QR');
   const link=jsQR(new Uint8ClampedArray(image.pixels),image.w,image.h)?.data;
   assert(link?.startsWith(origin+'/patient#invite='));
   const patient=await context.newPage();
@@ -118,6 +119,22 @@ try {
   await caregiver.getByRole('button',{name:'Open caregiver view'}).click();
   await caregiver.locator('#reports li').nth(1).waitFor();
   assert.equal(await caregiver.locator('#reports li').count(),2);
+  reviewer.once('dialog',dialog=>dialog.accept());
+  await reviewer.getByRole('button',{name:'Create caregiver QR'}).click();
+  const care=await pixelsFor('Single-use caregiver QR');
+  const invitation=jsQR(new Uint8ClampedArray(care.pixels),care.w,care.h)?.data;
+  assert(invitation?.startsWith(origin+'/caregiver#invite='));
+  const invited=await context.newPage();
+  await invited.goto(invitation);
+  await invited.getByText('Accept read-only invitation').click();
+  await invited.locator('#reports li').nth(1).waitFor();
+  assert.equal(invited.url(),origin+'/caregiver');
+  reviewer.once('dialog',dialog=>dialog.accept());
+  await reviewer.getByText('Revoke invited caregivers').click();
+  await reviewer.getByText('Invited caregiver access ended.').waitFor();
+  await invited.getByText('Refresh evidence').click();
+  await invited.getByLabel('Caregiver credential',{exact:true}).waitFor();
+  assert.equal(await invited.locator('#reports li').count(),0);
   const resumed=patient.waitForResponse(r=>r.url().endsWith('/patient/resume'));
   await patient.reload();
   assert.equal((await resumed).status(),200);

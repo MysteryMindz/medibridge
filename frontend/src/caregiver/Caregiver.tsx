@@ -1,5 +1,5 @@
 import { HomeLink } from '../app/Landing';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../app/api';
 import './caregiver.css';
 import { Icon } from '../patient/Pictures';
@@ -52,15 +52,34 @@ export function Caregiver() {
     [help, setHelp] = useState<Help[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  async function refresh() {
+  const [invite,setInvite]=useState(()=>new URLSearchParams(location.hash.slice(1)).get('invite'));
+  useEffect(()=>{
+    if(invite) history.replaceState(null,'',location.pathname);
+  },[invite]);
+  async function accept(){
+    setBusy(true);
+    try{
+      const response=await fetch('/api/v1/caregiver/redeem',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({token:invite}),redirect:'error',cache:'no-store',
+      });
+      if(!response.ok)throw Error();
+      const {data}=await response.json();
+      setToken(data.credential);
+      await refresh(data.credential);
+    }catch{
+      setError('Unable to open this invitation. Ask the reviewer for a new caregiver QR.');
+    }finally{setInvite(null);setBusy(false)}
+  }
+  async function refresh(auth=token) {
     setBusy(true);
     setError('');
     try {
-      const session = await api<{ role: string }>('/session', token);
+      const session = await api<{ role: string }>('/session', auth);
       if (session.role !== 'caregiver') throw Error('Caregiver credential required');
-      const s = await api<Summary>('/caregiver/summary', token);
-      const h = await api<{ requests: Help[] }>('/reviewer/help', token);
-      setInsight(await api<Intelligence>('/caregiver/intelligence', token));
+      const s = await api<Summary>('/caregiver/summary', auth);
+      const h = await api<{ requests: Help[] }>('/reviewer/help', auth);
+      setInsight(await api<Intelligence>('/caregiver/intelligence', auth));
       setSummary(s);
       setHelp(h.requests);
       setConnected(true);
@@ -94,7 +113,8 @@ export function Caregiver() {
         <h1>Caregiver dashboard</h1>
         <p>Review help requests, practice checks and patient self-reports.</p>
       </header>
-      <form
+      {invite&&<button disabled={busy} onClick={()=>void accept()}>Accept read-only invitation</button>}
+      <form hidden={!!invite}
         onSubmit={(e) => {
           e.preventDefault();
           if (token && !busy) void refresh();

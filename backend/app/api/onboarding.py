@@ -52,9 +52,11 @@ class Handoffs:
     def __init__(self):
         self.invites = {}
         self.credentials = {}
+        self.care_invites = {}
+        self.care_sessions = {}
 
     def prune(self, instant):
-        for store in (self.invites, self.credentials):
+        for store in (self.invites, self.credentials, self.care_invites, self.care_sessions):
             for key, grant in list(store.items()):
                 if grant.expires <= instant:
                     del store[key]
@@ -62,12 +64,16 @@ class Handoffs:
     def authenticate(self, request, token):
         with request.app.state.database.transaction() as db:
             self.prune(now(request))
-            grant = self.credentials.get(digest(token))
+            caregiver = self.care_sessions.get(digest(token))
+            grant = caregiver or self.credentials.get(digest(token))
             if not grant or not db.execute(
                 "SELECT 1 FROM active WHERE patient=? AND version=?",
                 (grant.patient, grant.version),
             ).fetchone():
                 raise Failure("AUTH_REQUIRED", 401)
+            if caregiver:
+                return {"patient_id": grant.patient, "role": "caregiver",
+                        "actor": "caregiver-invite", "granted_version": grant.version}
             if grant.device and not paired(db, grant.device, now(request)):
                 raise Failure("AUTH_REQUIRED", 401)
             return {"device": grant.device, "patient_id": grant.patient, "role": "patient",
@@ -168,4 +174,63 @@ def revoke_devices(request: Request, who=Depends(identity)):
                 if grant.patient == patient:
                     del store[key]
         event(db, who, "PATIENT_DEVICES_REVOKED", patient, now(request))
+        return result(request, {"revoked": True})
+
+
+class CareInvite(Model):
+    version_id: str = Field(min_length=1, max_length=128)
+    consent_confirmed: bool
+
+
+def clear_patient(store, patient):
+    for key, grant in list(store.items()):
+        if grant.patient == patient:
+            del store[key]
+
+
+@router.post("/reviewer/caregiver-invites", response_model=Reply[InviteView])
+def invite_caregiver(body: CareInvite, request: Request, who=Depends(identity)):
+    require(who, "reviewer")
+    if not body.consent_confirmed:
+        raise Failure("CONSENT_REQUIRED", 400)
+    handoffs = request.app.state.handoffs
+    with request.app.state.database.transaction() as db:
+        current(db, who, body.version_id)
+        instant = now(request)
+        handoffs.prune(instant)
+        clear_patient(handoffs.care_invites, who["patient_id"])
+        token = token_urlsafe(32)
+        expires = instant + timedelta(minutes=3)
+        handoffs.care_invites[digest(token)] = Grant(who["patient_id"], body.version_id, expires)
+        event(db, who, "CAREGIVER_INVITED", body.version_id, instant)
+        return result(request, {"token": token, "expires_at": expires})
+
+
+@router.post("/caregiver/redeem", response_model=Reply[PatientAccess])
+def accept_caregiver(body: RedeemRequest, request: Request):
+    handoffs = request.app.state.handoffs
+    with request.app.state.database.transaction() as db:
+        instant = now(request)
+        handoffs.prune(instant)
+        grant = handoffs.care_invites.pop(digest(body.token), None)
+        if not grant:
+            raise Failure("INVITE_INVALID", 401)
+        who = {"patient_id": grant.patient, "actor": "caregiver-invite"}
+        current(db, who, grant.version)
+        credential = token_urlsafe(32)
+        handoffs.care_sessions[digest(credential)] = Grant(
+            grant.patient, grant.version, instant + timedelta(minutes=30))
+        event(db, who, "CAREGIVER_ACCEPTED", grant.version, instant)
+        return result(request, {"credential": credential})
+
+
+@router.post("/reviewer/revoke-caregivers")
+def revoke_caregivers(request: Request, who=Depends(identity)):
+    require(who, "reviewer")
+    handoffs = request.app.state.handoffs
+    with request.app.state.database.transaction() as db:
+        patient = who["patient_id"]
+        clear_patient(handoffs.care_invites, patient)
+        clear_patient(handoffs.care_sessions, patient)
+        event(db, who, "CAREGIVER_ACCESS_REVOKED", patient, now(request))
         return result(request, {"revoked": True})
