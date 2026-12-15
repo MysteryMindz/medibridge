@@ -1,6 +1,913 @@
-.patient{min-height:100vh;max-width:720px;margin:auto;padding:20px;background:#eef6f2;color:#173d38;font-family:system-ui;text-align:center;box-sizing:border-box}.patient *{box-sizing:border-box}.patient header{display:flex;align-items:center;justify-content:space-between;font-size:36px;padding:4px 0 20px}.patient button{background:white;color:#173d38;border:2px solid #b6d4ca;border-radius:18px;min-width:58px;min-height:58px;padding:12px;font-size:26px;cursor:pointer;margin:5px}.patient button:focus-visible,.patient input:focus-visible{outline:4px solid #e1a51a;outline-offset:3px}.patient button[aria-pressed=true]{border:4px solid #157663;box-shadow:0 0 0 2px white}.patient button:disabled{opacity:.45;cursor:default}.patient nav{display:flex;justify-content:center;flex-wrap:wrap}.patient-card{background:#fff;border-radius:28px;padding:24px;box-shadow:0 12px 40px #173d3810;margin:12px 0}.patient input{display:block;max-width:100%;width:100%;height:56px;border:2px solid #b6d4ca;border-radius:12px;padding:12px;font-size:22px}.large-icon,.package-shape{display:block;font-size:72px;margin:10px}.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-height:36px;margin:16px}.pills span{display:inline-block;border:2px solid #173d38;border-radius:50%;height:28px;width:28px;font-size:0;background:#9ed3c5}.clock-list,.patient-actions{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}.clock-wrap{display:inline-flex;align-items:center;font-size:24px;gap:4px}.clock-wrap svg{width:58px;height:58px}.practice,.scan-card{border:2px solid #c7ddd5;border-radius:18px;padding:12px;margin:20px 0}.patient video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.patient [role=status]{font-size:36px;min-height:56px;padding:12px}.patient .practice button{vertical-align:middle}@media(max-width:420px){.patient{padding:12px}.patient-card{padding:14px}.patient button{padding:10px;margin:4px}.clock-wrap svg{width:48px;height:48px}}
-.patient .changed-dimension{border-style:dashed;border-color:#ad7715;background:#fff9df}
-/* Native filename text stays outside the wordless visual interface. */
-.patient-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
-.offline-reference{border:2px dashed #855b0f;background:#fff7df}
-.practice-cue{border:2px dashed #8d670a;border-radius:1rem;padding:.35rem}
+body:has(.patient) {
+  margin: 0;
+  background: #f4f8f5;
+}
+.patient {
+  max-width: 608px;
+  margin: auto;
+  padding: 12px 14px 36px;
+  color: #104a42;
+  text-align: center;
+  min-height: 100svh;
+}
+.patient,
+.patient * {
+  box-sizing: border-box;
+}
+.patient header,
+.patient nav,
+.patient-actions,
+.example,
+.guide,
+.clock-list,
+.objects,
+.food-cue,
+.support,
+.scan-actions,
+.matched,
+.matched > div,
+.response,
+.blocked,
+.practice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.patient header {
+  justify-content: flex-end;
+  margin: 0 2px 12px;
+}
+.patient header > svg {
+  margin-right: auto;
+}
+.patient button {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 54px;
+  min-width: 54px;
+  border-radius: 17px;
+  border: 2px solid #bcd9d0;
+  color: #0b534a;
+  background: #fff;
+  padding: 9px;
+  touch-action: manipulation;
+  box-shadow: none;
+}
+.patient button:focus-visible,
+.patient input:focus-visible {
+  outline: 4px solid #c47c04;
+  outline-offset: 3px;
+}
+.patient button:disabled {
+  opacity: 0.42;
+  box-shadow: none;
+}
+.patient button:enabled:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.patient button[aria-pressed='true'] {
+  border-color: #006758;
+  box-shadow:
+    inset 0 0 0 2px #006758,
+    0 4px #a6cfc1;
+}
+.patient header button {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  min-width: 48px;
+  min-height: 48px;
+}
+.mb-icon {
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+}
+.mb-pack {
+  width: 72px;
+  vertical-align: middle;
+}
+.mb-badge {
+  width: 54px;
+}
+.mb-tablet {
+  width: 40px;
+  vertical-align: middle;
+}
+.patient nav {
+  margin: 8px 0 16px;
+}
+.patient nav button {
+  min-width: 76px;
+  padding: 6px 12px;
+}
+.patient nav .mb-pack {
+  width: 46px;
+}
+.patient nav[aria-label='Choose package']:has(button:only-child) {
+  display: none;
+}
+.patient-card {
+  background: white;
+  border-radius: 30px;
+  padding: clamp(12px, 3vw, 24px);
+  box-shadow: 0 15px 60px #14483a0b;
+}
+.guide {
+  background: #e6f5ed;
+  border-radius: 22px;
+  padding: 20px 12px;
+  gap: clamp(10px, 4vw, 32px);
+  flex-wrap: nowrap;
+}
+.guide .mb-pack {
+  width: clamp(85px, 25vw, 132px);
+  flex-shrink: 0;
+}
+.guide > div {
+  min-width: 0;
+}
+.patient .mb-count {
+  padding: 10px;
+  max-width: 100%;
+  border: 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mb-count > .mb-icon {
+  width: 22px;
+}
+.objects {
+  gap: 5px;
+}
+.objects span {
+  display: inline-flex;
+}
+.food-cue {
+  margin-top: 14px;
+}
+.food-cue .mb-icon {
+  width: 26px;
+}
+.food-cue svg:nth-child(2) {
+  width: 18px;
+}
+.clock-list {
+  margin: 14px auto;
+  gap: 12px;
+}
+.clock-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.clock-wrap svg {
+  width: 58px;
+  position: relative;
+}
+.clock-wrap .sky {
+  width: 66px;
+  margin-right: -10px;
+}
+.patient-actions {
+  margin: 12px 0;
+}
+.patient .primary,
+.patient .listen {
+  color: white;
+  background: #07594f;
+  border-color: #07594f;
+  box-shadow: none;
+  min-width: 82px;
+}
+.patient .playing {
+  outline: 4px solid #e6ad37;
+}
+.patient .assist,
+.patient .add-object {
+  background: #ffdb88;
+  border-color: #eeb954;
+  box-shadow: none;
+}
+.exercises {
+  border-top: 1px solid #dbe9e4;
+  padding-top: 16px;
+  flex-wrap: nowrap;
+}
+.exercises button {
+  flex: 1;
+  min-width: 0;
+  min-height: 66px;
+  gap: 2px;
+  padding: 6px;
+}
+.exercises button > .mb-icon:last-child {
+  width: 21px;
+  align-self: flex-end;
+}
+.patient .changed-dimension {
+  border-style: dashed;
+  border-color: #ad7715;
+  background: #fff9df;
+}
+.practice,
+.explain,
+.scan-card,
+.offline-reference {
+  border-radius: 22px;
+  padding: 14px 8px;
+  margin: 16px auto;
+  background: #eff6f3;
+}
+.practice,
+.explain {
+  background: #ffefc9;
+}
+.practice button {
+  position: relative;
+}
+.practice .mb-pack {
+  width: 52px;
+}
+.basket {
+  width: 100%;
+  min-height: 68px;
+  border: 2px dashed #b07b2d;
+  background: #fffdfa;
+  border-radius: 18px;
+  padding: 8px;
+}
+.select-tray {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+.select-tray button {
+  padding: 4px;
+}
+.select-tray .mb-icon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: #07594f;
+  color: white;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+}
+.patient .tray .objects span {
+  background: #f6ebcb;
+  border: 2px dashed #89551a;
+  padding: 4px;
+  border-radius: 12px;
+}
+.example {
+  margin: 0 auto 14px;
+}
+.example > .mb-badge {
+  width: 80px;
+}
+.example .clock-list {
+  margin: 0;
+}
+.explain button + button {
+  margin-left: 12px;
+}
+.response:empty {
+  display: none;
+}
+.response:not(:empty),
+.blocked {
+  margin: 12px auto;
+  padding: 12px;
+  border-radius: 18px;
+  background: #dcf4e9;
+  color: #006352;
+}
+.response.error,
+.blocked {
+  background: #ffdfd8;
+  color: #992e22;
+}
+.response.help {
+  background: #ffefc9;
+}
+.response .mb-icon,
+.blocked .mb-icon {
+  height: 42px;
+  width: 42px;
+}
+.scan-card .clock-list {
+  margin: 0 0 14px;
+}
+.scan-card .clock-wrap svg {
+  width: 49px;
+}
+.match {
+  margin-top: 12px;
+}
+.matched {
+  padding: 16px;
+  margin: 15px auto 0;
+  border-top: 2px solid #9fc8bc;
+  gap: 24px;
+}
+.matched .mb-badge {
+  width: 40px;
+}
+.matched > div {
+  background: white;
+  padding: 8px;
+  border-radius: 14px;
+}
+.viewfinder {
+  position: relative;
+  isolation: isolate;
+  max-width: 340px;
+  margin: 14px auto;
+  overflow: hidden;
+  border-radius: 24px;
+  aspect-ratio: 1;
+  background: #0b3936;
+}
+.patient video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px);
+}
+.frame {
+  position: absolute;
+  inset: 16%;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 200px #002b2780;
+  border: 3px solid white;
+  border-radius: 12%;
+}
+.frame .mb-icon {
+  width: 58%;
+  height: 58%;
+  color: #fff;
+  opacity: 0.75;
+}
+.viewfinder button {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+}
+.patient input {
+  display: block;
+  width: 100%;
+  height: 56px;
+  border: 2px solid #b6d4ca;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 22px;
+}
+.patient-file-input {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}
+.manual {
+  order: 5;
+}
+.support {
+  justify-content: space-between;
+}
+.support .patient-actions {
+  margin: 0;
+}
+.practice-cue {
+  border: 2px dashed #8d670a;
+  border-radius: 1rem;
+  padding: 0.35rem;
+}
+.take-home {
+  display: none;
+}
+@media (max-width: 380px) {
+  .patient {
+    padding: 8px;
+  }
+  .patient-card {
+    padding: 10px;
+  }
+  .patient .mb-tablet {
+    width: 33px;
+  }
+  .clock-list {
+    gap: 6px;
+  }
+  .practice button {
+    padding: 6px;
+  }
+  .practice .mb-pack {
+    width: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mb-count .objects span,
+  .basket > .mb-tablet:last-child {
+    animation: count-in 0.4s ease-out;
+  }
+  .tray .objects span {
+    animation: place-in 0.42s backwards;
+  }
+  .example > .mb-badge,
+  .example .clock-wrap {
+    animation: place-in 0.6s ease-out;
+  }
+  .frame:after {
+    content: '';
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    height: 4px;
+    border-radius: 6px;
+    background: #ffda76;
+    animation: sweep 1.7s ease-in-out 6 alternate;
+  }
+  .response:not(:empty) {
+    animation: count-in 0.32s;
+  }
+  @keyframes sweep {
+    from {
+      top: 5%;
+    }
+    to {
+      top: 94%;
+    }
+  }
+  @keyframes count-in {
+    50% {
+      transform: scale(1.15);
+      filter: drop-shadow(0 0 6px #efb52e);
+    }
+  }
+  @keyframes place-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media print {
+  body:has(.patient) {
+    background: white;
+    margin: 0;
+  }
+  .patient {
+    max-width: none;
+    padding: 0;
+    color: black;
+  }
+  .patient > *:not(.take-home) {
+    display: none !important;
+  }
+  .take-home {
+    display: block;
+    filter: grayscale(1);
+    print-color-adjust: exact;
+  }
+  .take-home article {
+    display: grid;
+    grid-template-columns: 22% 32% 1fr;
+    gap: 3%;
+    align-items: center;
+    border: 2px solid #222;
+    border-radius: 6mm;
+    break-inside: avoid;
+    margin: 5mm;
+    padding: 5mm;
+  }
+  .take-home .mb-pack {
+    width: 100%;
+  }
+  .take-home .mb-tablet {
+    width: 9mm;
+  }
+  .take-home .clock-wrap svg {
+    width: 16mm;
+  }
+  .take-home .food-cue {
+    width: 100%;
+    margin: 0;
+  }
+}
+.mb-pack .mb-badge {
+  width: 60px;
+  height: 60px;
+}
+.patient .listen {
+  min-width: 70px;
+  gap: 3px;
+  padding: 7px;
+}
+.listen .mb-icon:last-child {
+  width: 21px;
+}
+.clock-prompt {
+  margin: 8px auto;
+  color: #80521c;
+}
+.response.working {
+  background: transparent;
+}
+@media print {
+  .take-home {
+    page: visual-plan;
+    padding: 8mm;
+  }
+  @page visual-plan {
+    margin: 0;
+  }
+}
+
+/* Keep the plan, the active exercise and the scan response visually distinct. */
+.patient [hidden] {
+  display: none !important;
+}
+.patient header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #f4f8f5;
+  padding: 8px 0;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.patient header .assist {
+  border: 0;
+  background: #ffda7c;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+}
+.plan-tools {
+  position: relative;
+}
+.plan-tools summary {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  cursor: pointer;
+  list-style: none;
+}
+.plan-tools summary::-webkit-details-marker {
+  display: none;
+}
+.plan-tools[open] summary {
+  background: #daeee6;
+  border-radius: 50%;
+}
+.plan-tools > div {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  z-index: 1;
+  background: white;
+  display: flex;
+  padding: 8px;
+  border-radius: 18px;
+  box-shadow: 0 6px 28px #123d3633;
+}
+.plan-tools button:last-child {
+  color: #9a3527;
+}
+.patient nav[aria-label='Choose package'] {
+  gap: 12px;
+  margin: 0 auto 16px;
+}
+.patient nav[aria-label='Choose package'] button {
+  min-width: 82px;
+  position: relative;
+  border-radius: 28px;
+}
+.patient nav[aria-label='Choose package'] button[aria-pressed='true'] {
+  background: white;
+  border-color: #07594f;
+}
+.patient nav[aria-label='Choose package'] .mb-icon {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  background: #07594f;
+  color: white;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 50%;
+}
+.patient nav .mb-badge {
+  width: 38px;
+  height: 38px;
+}
+.patient .active-plan {
+  padding: 0;
+  overflow: clip;
+  border: none;
+  border-radius: 24px;
+  box-shadow: 0 8px 32px #123d360c;
+}
+.active-plan .guide {
+  position: relative;
+  isolation: isolate;
+  border-radius: 0;
+  padding: 20px 22px;
+  background: #eaf7f1;
+  gap: clamp(6px, 3vw, 20px);
+}
+.guide-scenery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.guide .mb-pack {
+  width: clamp(88px, 26vw, 136px);
+}
+.guide > .mb-icon {
+  width: 24px;
+}
+.guide > div {
+  max-width: 58%;
+}
+.guide .mb-count {
+  min-height: 66px;
+  padding: 9px 12px;
+  background: #fff;
+  box-shadow: 0 3px 14px #184c4212;
+}
+.guide .mb-count .mb-tablet {
+  width: clamp(34px, 11vw, 48px);
+}
+.guide .food-cue {
+  margin: 6px auto 0;
+  gap: 5px;
+}
+.active-plan > .clock-list {
+  padding: 0 8px;
+  gap: 8px;
+}
+.active-plan > .clock-list button {
+  padding: 7px;
+  background: #fff;
+  border-color: #deebe5;
+}
+.active-plan > .clock-list button[aria-pressed='true'] {
+  border-color: #07594f;
+  background: #ebfaf3;
+  position: relative;
+}
+.active-plan > .clock-list button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #07594f;
+}
+.active-plan .sound-bar {
+  gap: 5px;
+  padding: 0 6px;
+}
+.sound-bar button {
+  border: none;
+  min-width: 48px;
+  padding: 7px;
+  background: #edf6f1;
+}
+.sound-bar .listen {
+  background: #115c53;
+  min-width: 62px;
+}
+.sound-bar > span {
+  opacity: 0.65;
+  padding: 6px;
+}
+.active-plan .exercises {
+  margin: 14px 0 0;
+  gap: 10px;
+  padding: 16px 14px;
+}
+.active-plan .exercises button {
+  min-height: 78px;
+  border: 0;
+  background: #ebf4ef;
+  border-radius: 16px;
+  gap: 5px;
+}
+.active-plan .exercises .mb-pack {
+  width: 42px;
+}
+.active-plan .exercises button > .mb-icon:first-child {
+  height: 37px;
+  width: 37px;
+}
+.active-plan .exercises button span {
+  display: flex;
+  align-self: flex-end;
+}
+.active-plan .exercises button span .mb-icon {
+  width: 21px;
+  height: 24px;
+}
+.active-plan .exercises .changed-dimension {
+  background: #fff2d3;
+}
+.active-plan .exercises .practised {
+  background: #d5f2e7;
+}
+.active-plan .exercises .next-practice {
+  outline: 3px solid #15725f;
+  outline-offset: -3px;
+}
+.active-plan .scan-card {
+  margin: 0;
+  padding: 10px 14px 16px;
+  background: transparent;
+}
+.scan-card .scan-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.scan-actions .primary {
+  flex: 1;
+  order: -1;
+  gap: 16px;
+  min-height: 58px;
+}
+.scan-actions button:not(.primary) {
+  border-color: #e1eee9;
+}
+.scan-card .match {
+  margin: 0;
+}
+.scan-card .match:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.match > button:not(.rescan) {
+  margin-top: 14px;
+}
+.match > .primary {
+  width: 100%;
+  gap: 18px;
+}
+.match .blocked {
+  padding: 18px;
+  gap: 24px;
+}
+.reject-tag {
+  display: grid;
+}
+.reject-tag .mb-icon {
+  grid-area: 1/1;
+}
+.reject-tag .mb-icon:first-child {
+  opacity: 0.36;
+}
+.reject-tag .mb-icon:last-child {
+  stroke-width: 3px;
+}
+.match .matched {
+  margin-top: 8px;
+  background: #ddf6e9;
+  border: 0;
+  border-radius: 18px;
+  gap: 18px;
+}
+.match .matched > div {
+  padding: 0;
+  background: none;
+}
+.match .matched .mb-pack {
+  width: 62px;
+}
+.matched .primary {
+  min-width: 110px;
+  min-height: 66px;
+}
+.match .rescan {
+  margin: 8px auto 0;
+  border: 0;
+}
+.active-plan .response[data-inline='true'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+}
+.active-plan .response:not(:empty) {
+  margin: 8px 14px;
+}
+.active-plan .support {
+  border-top: 1px solid #e3eee9;
+  padding: 4px 14px;
+  justify-content: center;
+}
+.support .patient-actions button {
+  border: 0;
+  min-width: 48px;
+  min-height: 48px;
+}
+.active-plan .practice,
+.active-plan .explain {
+  border-radius: 0;
+  margin: 12px 0 0;
+  padding: 18px 12px;
+  background: #fff3d6;
+}
+.practice .basket {
+  background: white;
+  min-height: 80px;
+}
+.practice .back-plan {
+  border-color: transparent;
+  background: transparent;
+}
+.practice .submit-practice {
+  width: 100%;
+  margin-top: 6px;
+}
+.practice .submit-practice:disabled {
+  background: #e4daba;
+  color: #675b38;
+  opacity: 1;
+  border: 0;
+}
+.practice .touch-cue {
+  opacity: 0.65;
+}
+.active-plan .explain .example {
+  gap: 16px;
+}
+.explain .primary {
+  min-width: 120px;
+}
+.practising .guide {
+  padding-block: 10px;
+}
+.practising .guide .mb-pack {
+  width: 78px;
+}
+@media (max-width: 380px) {
+  .active-plan > .clock-list button {
+    padding: 5px;
+  }
+  .active-plan > .clock-list .clock-wrap svg {
+    width: 52px;
+  }
+  .active-plan .exercises .mb-pack {
+    width: 36px;
+  }
+  .active-plan .exercises button {
+    gap: 2px;
+  }
+  .active-plan .practice {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .patient button {
+    transition:
+      transform 0.15s ease-out,
+      border-color 0.15s ease-out,
+      background-color 0.15s ease-out;
+  }
+  .patient button:enabled:active {
+    transform: scale(0.96);
+  }
+  .practice .touch-cue {
+    animation: guide-tap 1.1s ease-in-out 3;
+  }
+  @keyframes guide-tap {
+    50% {
+      transform: translateY(5px) scale(0.94);
+    }
+  }
+}

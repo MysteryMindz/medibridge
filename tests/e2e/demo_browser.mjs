@@ -16,11 +16,51 @@ try{
   };
   const button=name=>p.getByRole('button',{name,exact:true});
   await p.addInitScript(()=>Object.defineProperty(window,'BarcodeDetector',{value:undefined,configurable:true}));
+  // The public shape preview must never submit an attempt or use patient data.
+  const previewCalls=[];
+  const logPreview=request=>{if(request.url().includes('/api/'))previewCalls.push(request.method())};
+  p.on('request',logPreview);
+  await p.goto(base+'/');
+  await button('Try a picture match').click();
+  await button('Choose square').click();
+  await p.getByText('Look at the mark on the package, then try again.').waitFor();
+  for(const target of ['triangle','circle','square']){
+    await button('Choose '+target).click();
+    await button('Try another shape').click();
+    await p.waitForFunction(()=>document.activeElement===document.querySelector('.sample-options button'));
+  }
+  await p.keyboard.press('Escape');
+  await p.locator('dialog').waitFor({state:'hidden'});
+  p.off('request',logPreview);
+  assert.deepEqual(previewCalls,[]);
   await p.goto(base+'/patient');
   await p.getByLabel('Patient credential',{exact:true}).fill('patient');
   await check('login');
   await button('Open plan').click();
   await button('Practice quantity').waitFor();await check('plan');
+  await p.getByLabel('Plan tools',{exact:true}).click();
+  await button('Print approved visual plan').waitFor();
+  await check('wordless plan tools');
+  await p.keyboard.press('Escape');
+  await button('End session').waitFor({state:'hidden'});
+  // Drive the actual print action under print media. Never invoke an OS print dialog in CI.
+  await p.emulateMedia({media:'print'});
+  await p.evaluate(()=>{
+    window.print=()=>{
+      const sheet=document.querySelector('.take-home');
+      window.printProof=sheet&&{
+        visible:getComputedStyle(sheet).visibility==='visible'&&sheet.getBoundingClientRect().height>0,
+        text:sheet.innerText,rows:sheet.querySelectorAll('article').length,
+        icons:sheet.querySelectorAll('.mb-pack, .mb-tablet, .clock-wrap').length
+      };
+    };
+    document.querySelector('[aria-label="Print approved visual plan"]').click();
+  });
+  await p.waitForFunction(()=>window.printProof);
+  const proof=await p.evaluate(()=>window.printProof);
+  assert.ok(proof.visible&&proof.rows===1&&proof.icons>=3,'print must visibly render the approved package, objects and clock');
+  assert.doesNotMatch(proof.text,/[\p{L}\p{N}]/u);
+  await p.emulateMedia({media:'screen'});
   await button('Choose audio language: English').click();
   await button('Tamil').click();
   await button('Choose audio language: Tamil').waitFor();
@@ -55,6 +95,8 @@ try{
   await button('Add one object').click();await button('Add one object').click();
   await button('Check answer').click();
   await button('Try again with a fresh task').waitFor();await check('retry');
+  await button('Replay visual demonstration').click();
+  assert.equal(await p.locator('.explain .tray .mb-tablet').count(),1);
   await button('Review quantity based on your practice').waitFor();
   await button('Dismiss this practice cue').click();
   assert.equal(await button('Review quantity based on your practice').count(),0);
@@ -104,6 +146,7 @@ try{
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
   assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
   await check('wrong tag');
+  await p.getByRole('img',{name:'Package rejected'}).waitFor();
   await photo.setInputFiles(join(fixtures,'qr-package.png'));
   await p.waitForFunction(expected=>document.querySelector('[aria-label="Package tag manual entry"]')?.value===expected,tag);
   assert.deepEqual(unexpectedUpload,[]);
