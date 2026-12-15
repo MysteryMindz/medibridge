@@ -32,6 +32,7 @@ class VariantReference(Model):
 
 
 class PatientItem(Model):
+    form: Literal["tablet", "capsule"]
     item_id: str
     symbol: str
     quantity: int

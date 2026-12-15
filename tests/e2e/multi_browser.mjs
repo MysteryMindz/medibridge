@@ -38,7 +38,8 @@ try {
     assert.doesNotMatch(await patient.locator('main').innerText(),/[\p{L}\p{N}]/u);
     assert(await patient.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
-  await button('Practice quantity').waitFor();
+  await button('Choose circle').waitFor();
+  await button('Return to approved plan').click();
   assert.equal(patient.url(),base+'/patient');
   assert.equal(await patient.getByLabel('Plan changed').count(),0);
   await wordless();
@@ -50,15 +51,20 @@ try {
   await replay.close();
   for(const [shape,count,other] of [['circle',1,'square'],['square',2,'circle']]){
     await button('Package '+shape).click();
-    await button('Practice quantity').click();
+    await button('Practise again').click();
+    await button('Choose '+shape).click();
+    await button('Check answer').click();
     for(let i=0;i<count;i++)await button('Add one object').click();
     await button('Check answer').click();
     await patient.getByRole('status',{name:'Check passed'}).waitFor();
+    await button('Choose '+(shape==='circle'?'08:00':'20:00')).click();
+    await button('Check answer').click();
+    await patient.locator('.guided-steps .finished').nth(2).waitFor();
     await button(/Select scheduled occurrence/).click();
     const validate=async label=>{
-      await patient.getByLabel('Package QR image',{exact:true}).setInputFiles(join(dir,'qr-'+label+'.png'));
       const result=patient.waitForResponse(r=>r.url().endsWith('/packages/validate'));
-      await button('Validate package association').click();
+      await patient.getByLabel('Package QR image',{exact:true}).setInputFiles(join(dir,'qr-'+label+'.png'));
+
       return (await result).status();
     };
     assert.equal(await validate(other),409);
@@ -73,8 +79,8 @@ try {
   await caregiver.goto(base+'/caregiver');
   await caregiver.getByLabel('Caregiver credential',{exact:true}).fill(credential('caregiver'));
   await caregiver.getByRole('button',{name:'Open caregiver view'}).click();
-  await caregiver.getByText('Patient reported',{exact:true}).nth(1).waitFor();
-  assert.equal(await caregiver.getByText('Patient reported',{exact:true}).count(),2);
+  await caregiver.locator('#reports li').nth(1).waitFor();
+  assert.equal(await caregiver.locator('#reports li').count(),2);
   assert.deepEqual(errors,[]);
   console.log('PASS: decoded invite, wordless login, replay rejection, two quantity checks, swapped tags rejected, two caregiver reports.');
 } finally {await browser.close()}

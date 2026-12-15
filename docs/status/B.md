@@ -60,3 +60,26 @@ Branch `feature/experience-final` from `a13b4da`. Implementation commits `63b036
 - Patient tools now group print, refresh and sign out under the sliders button. Help stays in the header. The next unchecked practice dimension is highlighted after a pass. Scan confirmation appears when a tag and scheduled occurrence are selected. Matched packages still require a separate self-report. Start a new scan with the camera and circular arrow.
 - The landing page offers a fictional picture match for presenters. It makes no API requests and produces no assessment evidence. Demonstrate the real patient flow separately with the active plan.
 - Production build, 12 patient tests, and expanded local Chromium demo_browser regression passed with synthetic audio, appearance comparison and simulated QR frames. Checks included preview retry, three shape rounds, keyboard focus and Escape, wordless menu and print, tag rejection and report retry. Separate two-item checks covered mobile and desktop and cleared the prior validation when switching items. No change to A's session handoff or outstanding physical-device and human verification.
+
+### Patient palette and interaction update
+- Patient screens now use the cream and navy landing palette with warm accents. Shape-labelled pouches are also used in the print view. The landing preview keeps its existing artwork.
+- The sliders button opens optional practice cues and manual tag entry. Camera and photo remain on the plan. Help stays in the header.
+- Production build, 12 utility tests and the updated Chromium regression passed with fictional fixtures. Verified two-item switching, visual retry, scan rejection, separate report, print and manual entry focus. Two-object replay starts highlights 480 ms apart and reduced motion disables them. Physical testing and language review remain pending.
+
+### Guided practice
+First open starts package practice for the selected medicine once per approved version in this browser. An opaque version marker is stored locally, with in-memory fallback. This is a display preference only. A new browser may show the guide again. Use the back arrow to leave, or the single replay button to start the selected packet again. Successful backend checks advance package → quantity → time. No attempts are submitted by the animation. Server limits apply across replays. The optional alternate quantity check is under plan tools after eligible success.
+Verified Chromium first open, exit and reload, replay, server-directed retry, progression, completion, second medicine, and existing scan/report regression. Fictional fixtures only.
+
+### 15 December — Patient scanner
+
+- Full-screen camera guide, photo fallback, automatic package check after explicit schedule selection, and a retry button on rejection.
+- A matching package still requires any configured appearance check and a separate self-report tap. Scanning alone records no ingestion.
+- Tested with fictional QR images and a simulated camera in Chromium. Physical phone focus, permissions and vibration still need device testing.
+
+### Caregiver dashboard
+
+Linked counts show open requests, current unresolved or repeatedly difficult practice checks, and patient self-reports across plans. No caregiver schedule is available to infer pending doses. Closing the view clears the in-memory credential and evidence. Tested with fictional data in Chromium.
+
+### Reviewer workspace
+
+Added section links, next-step guidance, a collapsible reviewer session and dismissible notices. Approval still requires the saved draft and explicit confirmation. Fictional browser checks covered draft save, confirmation and clearing a required field after confirmation.

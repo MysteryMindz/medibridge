@@ -818,6 +818,11 @@ export interface components {
         };
         /** PatientItem */
         PatientItem: {
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "tablet" | "capsule";
             /** Item Id */
             item_id: string;
             /** Symbol */

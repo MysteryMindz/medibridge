@@ -1,3 +1,4 @@
+import { PracticePicture, ScanPicture, AskPerson } from './ActionPictures';
 import { Mark } from '../app/Landing';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../app/api';
@@ -12,9 +13,12 @@ type Item = components['schemas']['PatientItem'];
 type Task = components['schemas']['TaskView'];
 type Attempt = components['schemas']['AttemptView'];
 type Dimension = 'package' | 'quantity' | 'time';
-import { Badge, Clock, Count, Food, GuideBackdrop, Icon, Pack, Tablet, TakeHome } from './Pictures';
+import { Badge, Clock, Count, Food, GuideBackdrop, Icon, MedicinePack, DoseUnit, TakeHome } from './Pictures';
 export { Clock } from './Pictures';
 const dimensionIcons = { package: 'pack', quantity: 'tablet', time: 'clock' } as const;
+function practiceIcon(d: Dimension, item?: Item) {
+  return d === 'quantity' && item?.form === 'capsule' ? 'capsule' : dimensionIcons[d];
+}
 function clipIcon(item: Item, n: number) {
   const clip = item.explanation_variants[n];
   if (
@@ -23,7 +27,21 @@ function clipIcon(item: Item, n: number) {
     !Object.hasOwn(dimensionIcons, clip.dimension)
   )
     return null;
-  return <Icon name={dimensionIcons[clip.dimension as Dimension]} />;
+  return <Icon name={practiceIcon(clip.dimension as Dimension,item)} />;
+}
+const steps: Dimension[] = ['package', 'quantity', 'time'];
+const seenHere = new Set<string>();
+function firstOpening(version: string) {
+  const key = 'mb:practice-opened:' + version;
+  if (seenHere.has(key)) return false;
+  seenHere.add(key);
+  try {
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, '1');
+  } catch {
+    /* Storage unavailable. Remember this opening only in this page. */
+  }
+  return true;
 }
 function distinct(plan: Plan) {
   return (
@@ -88,6 +106,32 @@ function PatientSession({ initial }: { initial?: string }) {
     [key, setKey] = useState(''),
     [changed, setChanged] = useState<Record<string, string[]>>({}),
     [camera, setCamera] = useState(false);
+  const scannerDialog = useRef<HTMLDialogElement>(null);
+  const [visual, setVisual] = useState<'none' | 'unneeded' | 'required' | 'consistent' | 'uncertain'>(
+    'none',
+  );
+  const [cameraFailed, setCameraFailed] = useState(false);
+  const [decoded, setDecoded] = useState(false);
+  useEffect(() => {
+    if (!camera) return;
+    const dialog = scannerDialog.current;
+    dialog?.showModal();
+    const close = () => {
+      if (document.hidden) stopCamera();
+    };
+    document.addEventListener('visibilitychange', close);
+    return () => {
+      dialog?.close();
+      document.removeEventListener('visibilitychange', close);
+    };
+  }, [camera]);
+  useEffect(() => {
+    if (
+      (rejected || visual === 'uncertain') &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      navigator.vibrate?.(65);
+  }, [rejected, visual]);
   const cameraDeadline = useRef<ReturnType<typeof setTimeout> | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null),
@@ -99,9 +143,7 @@ function PatientSession({ initial }: { initial?: string }) {
     scanTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [referenceOnly, setReferenceOnly] = useState(false),
     [expired, setExpired] = useState(false);
-  const [visual, setVisual] = useState<'none' | 'unneeded' | 'required' | 'consistent' | 'uncertain'>(
-    'none',
-  );
+
   const referenceFile = useRef<HTMLInputElement>(null);
   const [language, setLanguage] = useState<Language>('en'),
     [languageMenu, setLanguageMenu] = useState(false),
@@ -113,11 +155,29 @@ function PatientSession({ initial }: { initial?: string }) {
     [dismissedKeys, setDismissedKeys] = useState<string[]>([]);
   const [transferReady, setTransferReady] = useState(false);
   const [selectedObjects, setSelectedObjects] = useState<number[]>([]);
-  const [checkedDimensions, setCheckedDimensions] = useState<string[]>([]);
+  const item = plan?.items[index];
+  const [guided, setGuided] = useState(false);
+  const [advance, setAdvance] = useState<Dimension | null>(null);
+  const [autoStart, setAutoStart] = useState(false);
+  const guiding = guided && (!!task || !!retry || !!advance);
+  const stage = task?.dimension ?? retry ?? advance;
+  useEffect(() => {
+    if (!autoStart || !plan || !item || busy || referenceOnly) return;
+    setAutoStart(false);
+    if (distinct(plan) && firstOpening(plan.version_id)) void perform(() => start('package', true));
+  }, [autoStart, plan, item, busy, referenceOnly]);
+  useEffect(() => {
+    if (!advance || busy || referenceOnly) return;
+    const timer = setTimeout(() => {
+      setAdvance(null);
+      void perform(() => start(advance, true));
+    }, 850);
+    return () => clearTimeout(timer);
+  }, [advance, busy, referenceOnly]);
   const reference = useRef(new OfflineReference()),
     locked = useRef(false),
     connectionEpoch = useRef(0);
-  const item = plan?.items[index];
+
   function stopCamera() {
     scanNonce.current++;
     if (cameraDeadline.current) clearTimeout(cameraDeadline.current);
@@ -133,6 +193,11 @@ function PatientSession({ initial }: { initial?: string }) {
     audioUrl.current = '';
   }
   function reset() {
+    setCameraFailed(false);
+    setDecoded(false);
+    setGuided(false);
+    setAdvance(null);
+    setAutoStart(false);
     setRejected(false);
     setCompleted(null);
     setManual(false);
@@ -231,7 +296,6 @@ function PatientSession({ initial }: { initial?: string }) {
     if (plan?.version_id !== p.version_id) {
       setObservations([]);
       setDismissedKeys([]);
-      setCheckedDimensions([]);
     }
     reference.current.update(p.version_id);
     reset();
@@ -242,6 +306,7 @@ function PatientSession({ initial }: { initial?: string }) {
     setLanguageMenu(false);
     setToken(auth);
     setPlan(p);
+    setAutoStart(true);
     setIndex(0);
     setChanged(diff.predecessor_id ? Object.fromEntries(diff.changes.map((c) => [c.item_id, c.dimensions])) : {});
   }
@@ -267,28 +332,33 @@ function PatientSession({ initial }: { initial?: string }) {
     stopCamera();
     setValidation(null);
     setSignal('help');
+    setGuided(false);
+    setAdvance(null);
     setTask(null);
     setRetry(null);
   }
-  async function start(dimension: Dimension) {
+  async function start(dimension: Dimension, sequence = false) {
+    const epoch = connectionEpoch.current;
+    setGuided(sequence);
+    setAdvance(null);
     stopAudio();
     setCompleted(null);
     beginScan();
-    setTransferReady(false);
+    if (!sequence || dimension === 'package') setTransferReady(false);
     if (!plan || !item) return;
     setSignal('none');
     setRetry(null);
     setChoices([]);
     setSelectedObjects([]);
     setQuantity(0);
-    setTask(
-      await api<Task>('/teachback/tasks', token, 'POST', {
-        version_id: plan.version_id,
-        item_id: item.item_id,
-        dimension,
-        language,
-      }),
-    );
+    const issued = await api<Task>('/teachback/tasks', token, 'POST', {
+      version_id: plan.version_id,
+      item_id: item.item_id,
+      dimension,
+      language,
+    });
+    if (epoch !== connectionEpoch.current || locked.current) return;
+    setTask(issued);
   }
   async function answer() {
     if (!task) return;
@@ -312,15 +382,18 @@ function PatientSession({ initial }: { initial?: string }) {
     setTask(null);
     if (result.action === 'passed') {
       setCompleted(task.dimension);
-      setTransferReady(
-        result.dimension === 'quantity' &&
-          result.attempt_number < 3 &&
-          task.interaction_mode !== 'select_objects',
-      );
+      if (result.dimension === 'quantity')
+        setTransferReady(
+          result.dimension === 'quantity' &&
+            result.attempt_number < 3 &&
+            task.interaction_mode !== 'select_objects',
+        );
       setSignal('passed');
       setRetry(null);
-      setCheckedDimensions((c) => [...c, result.item_id + ':' + result.dimension]);
+      if (guided) setAdvance(steps[steps.indexOf(task.dimension) + 1] ?? null);
     } else if (result.action === 'help') {
+      setGuided(false);
+      setTransferReady(false);
       setSignal('help');
       setRetry(null);
     } else {
@@ -336,6 +409,9 @@ function PatientSession({ initial }: { initial?: string }) {
     }
   }
   function beginScan() {
+    setCameraFailed(false);
+    setDecoded(false);
+    setManual(false);
     setRejected(false);
     stopCamera();
     setTag('');
@@ -348,14 +424,21 @@ function PatientSession({ initial }: { initial?: string }) {
     const g = generation.current,
       n = scanNonce.current;
     const value = await decodePhoto(file);
-    if (g === generation.current && n === scanNonce.current) setTag(value);
+    if (g === generation.current && n === scanNonce.current) await acceptCode(value);
+  }
+  async function acceptCode(value: string) {
+    setDecoded(true);
+    setTag(value);
+    if (occurrence) await validate(value, occurrence);
   }
   async function scan() {
     beginScan();
+    stopAudio();
     setCamera(true);
     const scanId = scanNonce.current,
       started = Date.now();
     cameraDeadline.current = setTimeout(() => {
+      setCameraFailed(true);
       stopCamera();
       setSignal('error');
     }, 30000);
@@ -384,6 +467,7 @@ function PatientSession({ initial }: { initial?: string }) {
       }
       stream.current = s;
       await new Promise((r) => setTimeout(r, 50));
+      if (scanId !== scanNonce.current) return;
       if (!video.current) {
         stopCamera();
         return;
@@ -416,15 +500,14 @@ function PatientSession({ initial }: { initial?: string }) {
           if (!detector)
             value = decodePixels(video.current, video.current.videoWidth, video.current.videoHeight);
           if (scanId !== scanNonce.current) return;
-          if (value !== null) {
+          if (stream.current && value !== null) {
             if (!opaqueTag(value)) {
               stopCamera();
               setSignal('error');
               return;
             }
-            setTag(value);
-            setValidation(null);
             stopCamera();
+            await perform(() => acceptCode(value));
             return;
           }
         } catch {
@@ -435,21 +518,25 @@ function PatientSession({ initial }: { initial?: string }) {
         scanTimer.current = setTimeout(tick, 350);
       };
       await tick();
-    } catch (e) {
+    } catch {
+      if (scanId !== scanNonce.current) return;
       stopCamera();
-      throw e;
+      setCameraFailed(true);
+      setSignal('error');
     }
   }
-  async function validate() {
+  async function validate(code = tag, slot = occurrence) {
     if (!plan || !item) return;
     setValidation(null);
-    if (!opaqueTag(tag)) throw Error('INVALID_TAG');
+    if (!slot || !item.occurrences.includes(slot) || !slot.startsWith(today(plan.timezone)))
+      throw Error('INVALID_OCCURRENCE');
+    if (!opaqueTag(code)) throw Error('INVALID_TAG');
     const epoch = connectionEpoch.current;
     const r = await api<{ validation_id: string }>('/packages/validate', token, 'POST', {
-      token: tag,
+      token: code,
       version_id: plan.version_id,
       item_id: item.item_id,
-      occurrence_id: occurrence,
+      occurrence_id: slot,
     });
     if (locked.current || epoch !== connectionEpoch.current) return;
     const requirement = await api<{ reference_required: boolean }>(
@@ -591,12 +678,10 @@ function PatientSession({ initial }: { initial?: string }) {
   }
   const ambiguous = !!plan && !distinct(plan);
   const showGuide = !task?.recall_delay_seconds;
-  const nextPractice =
-    item && completed && !validation && signal === 'passed'
-      ? (['package', 'quantity', 'time'] as const).find(
-          (d) => !checkedDimensions.includes(item.item_id + ':' + d),
-        )
-      : undefined;
+  const manualField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (manual) manualField.current?.focus();
+  }, [manual]);
   const toolsRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const dismiss = (e: PointerEvent) => {
@@ -613,7 +698,7 @@ function PatientSession({ initial }: { initial?: string }) {
       disabled={busy}
       onClick={() => void perform(() => help())}
     >
-      <Icon name="help" />
+      <AskPerson />
     </button>
   );
   const feedback = (
@@ -644,7 +729,7 @@ function PatientSession({ initial }: { initial?: string }) {
         </>
       ) : signal === 'passed' ? (
         <>
-          {validation ? <Icon name="scan" /> : completed && <Icon name={dimensionIcons[completed]} />}
+          {validation ? <Icon name="scan" /> : completed && <Icon name={practiceIcon(completed,item)} />}
           <Icon name="check" />
         </>
       ) : signal === 'help' ? (
@@ -689,19 +774,71 @@ function PatientSession({ initial }: { initial?: string }) {
             <summary aria-label="Plan tools">
               <Icon name="settings" />
             </summary>
-            <div
+            <div className="plan-tool-grid"
               onClick={(e) => {
                 const tools = e.currentTarget.closest('details');
                 if (tools) tools.open = false;
               }}
             >
+              {plan && !referenceOnly && !ambiguous && (
+                <>
+                  <div className="patient-actions" aria-label="Optional practice cues">
+                    <button
+                      aria-label="Enable personal practice cues"
+                      aria-pressed={cueEnabled}
+                      disabled={busy}
+                      onClick={() => {
+                        setCueEnabled((v) => !v);
+                        setDismissedKeys([]);
+                      }}
+                    >
+                      <Icon name="tap" /><Icon name="bell" />
+                    </button>
+                    {cueEnabled && (
+                      <button
+                        aria-label={`Practice cue style: ${cueMode}`}
+                        disabled={busy}
+                        onClick={() =>
+                          setCueMode((v) =>
+                            v === 'highlight' ? 'icon' : v === 'icon' ? 'audio' : 'highlight',
+                          )
+                        }
+                      >
+                        <Icon
+                          name={cueMode === 'highlight' ? 'tap' : cueMode === 'audio' ? 'voice' : 'bell'}
+                        />
+                      </button>
+                    )}
+                  </div>
+                  {transferReady && !task && !retry && !advance && (
+                    <button
+                      aria-label="Check quantity using another format"
+                      disabled={busy}
+                      onClick={() => void perform(() => start('quantity'))}
+                    >
+                      <Icon name={practiceIcon("quantity",item)} />
+                      <Icon name="transfer" />
+                    </button>
+                  )}
+                  {!task && !retry && !advance && !camera && !validation && signal !== 'reported' && (
+                    <button
+                      aria-label="Show manual tag entry"
+                      aria-expanded={manual}
+                      disabled={busy}
+                      onClick={() => setManual((m) => !m)}
+                    >
+                      <Icon name="scan" /><Icon name="keyboard" />
+                    </button>
+                  )}
+                </>
+              )}
               {plan && !referenceOnly && !ambiguous && !task && !camera && (
                 <button
                   disabled={busy}
                   aria-label="Print approved visual plan"
                   onClick={() => void perform(printPlan)}
                 >
-                  <Icon name="print" />
+                  <Icon name="pack" /><Icon name="print" />
                 </button>
               )}
               <button
@@ -709,7 +846,7 @@ function PatientSession({ initial }: { initial?: string }) {
                 disabled={busy}
                 onClick={() => void perform(() => load(), true)}
               >
-                <Icon name="refresh" />
+                <Icon name="pack" /><Icon name="refresh" />
               </button>
               <button
                 aria-label="End session"
@@ -749,7 +886,7 @@ function PatientSession({ initial }: { initial?: string }) {
           {!expired && (
             <div aria-label="Previously approved package symbols">
               {plan.items.map((i) => (
-                <Pack key={i.item_id} symbol={i.symbol} />
+                <MedicinePack key={i.item_id} symbol={i.symbol} />
               ))}
             </div>
           )}
@@ -763,16 +900,17 @@ function PatientSession({ initial }: { initial?: string }) {
           {feedback}
         </section>
       ) : !plan ? (
-        <section className="patient-card">
+        <section className="patient-card patient-entry">
           {!joining && (
-            <>
+            <form onSubmit={event => {event.preventDefault(); if (credential && !busy) void perform(() => load(credential), true);}}>
+<div className="entry-guide" aria-hidden="true">
               <svg className="key-icon" viewBox="0 0 100 100" aria-hidden="true">
                 <circle cx="50" cy="50" r="50" fill="#ffe6ae" />
                 <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round">
                   <circle cx="61" cy="38" r="16" />
                   <path d="M50 50 27 73m4-4 7 7m2-16 6 6" />
                 </g>
-              </svg>
+              </svg><Icon name="next"/><MedicinePack symbol="circle"/></div><label className="entry-field"><Icon name="keyboard"/>
               <input
                 aria-label="Patient credential"
                 disabled={busy}
@@ -781,14 +919,14 @@ function PatientSession({ initial }: { initial?: string }) {
                 value={credential}
                 onChange={(e) => setCredential(e.target.value)}
               />
-              <button
+              </label><button
                 aria-label="Open plan"
                 disabled={busy || !credential}
-                onClick={() => void perform(() => load(credential), true)}
+                type="submit"
               >
-                <Icon name="next" />
+                <Icon name="next" /><Icon name="pack" />
               </button>
-            </>
+            </form>
           )}
           {feedback}
         </section>
@@ -816,7 +954,7 @@ function PatientSession({ initial }: { initial?: string }) {
                   setIndex(n);
                 }}
               >
-                <Badge symbol={i.symbol} />
+                <MedicinePack symbol={i.symbol} />
                 {index === n && <Icon name="check" />}
               </button>
             ))}
@@ -828,18 +966,21 @@ function PatientSession({ initial }: { initial?: string }) {
             >
               {showGuide ? (
                 <>
-                  <div className="guide">
+                  <div className="guide" key={item.item_id}>
                     <GuideBackdrop />
-                    <Pack symbol={item.symbol} />
+                    <MedicinePack symbol={item.symbol} />
                     <Icon name="next" />
                     <div>
-                      <Count count={item.quantity} />
-                      <Food mode={item.food_instruction} />
+                      <Count form={item.form} count={item.quantity} />
+                      <Food form={item.form} mode={item.food_instruction} />
                     </div>
                   </div>
-                  <div className="clock-list" ref={schedule}>
+                  <div
+                    className={'clock-list' + (decoded && tag && !occurrence ? ' awaiting-time' : '')}
+                    ref={schedule}
+                  >
                     {tag && !occurrence && !rejected && occurrences.length > 0 && <Icon name="tap" />}
-                    {!task && !retry && occurrences.length ? (
+                    {!task && !retry && !advance && occurrences.length ? (
                       <>
                         {occurrences.map((o) => (
                           <button
@@ -855,6 +996,11 @@ function PatientSession({ initial }: { initial?: string }) {
                               setVisual('none');
                               setKey('');
                               setOccurrence(o);
+                              if (decoded && tag && !rejected) void perform(() => validate(tag, o));
+                              else if (rejected) {
+                                setTag('');
+                                setDecoded(false);
+                              }
                             }}
                           >
                             <Clock time={o.slice(11, 16)} />
@@ -875,7 +1021,16 @@ function PatientSession({ initial }: { initial?: string }) {
                         announceLanguage(language);
                       }}
                     >
-                      <Icon name="globe" />
+                      {/* Google Translate mark from Simple Icons v13, CC0. Audio selection only. */}
+                      <svg
+                        aria-hidden="true"
+                        width="32"
+                        height="32"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="M22.401 4.818h-9.927L10.927 0H1.599C.72 0 .002.719.002 1.599v16.275c0 .878.72 1.597 1.597 1.597h10L13.072 24H22.4c.878 0 1.597-.707 1.597-1.572V6.39c0-.865-.72-1.572-1.597-1.572zm-15.66 8.68c-2.07 0-3.75-1.68-3.75-3.75 0-2.07 1.68-3.75 3.75-3.75 1.012 0 1.86.375 2.512.976l-.99.952a2.194 2.194 0 0 0-1.522-.584c-1.305 0-2.363 1.08-2.363 2.409S5.436 12.16 6.74 12.16c1.507 0 2.13-1.08 2.19-1.808l-2.188-.002V9.066h3.51c.05.23.09.457.09.764 0 2.147-1.434 3.669-3.602 3.669zm16.757 8.93c0 .59-.492 1.072-1.097 1.072h-8.875l3.649-4.03h.005l-.74-2.302.006-.005s.568-.488 1.277-1.24c.712.771 1.63 1.699 2.818 2.805l.771-.772c-1.272-1.154-2.204-2.07-2.89-2.805.919-1.087 1.852-2.455 2.049-3.707h2.034v.002h.002v-.94h-4.532v-1.52h-1.471v1.52H14.3l-1.672-5.21.006.022h9.767c.605 0 1.097.48 1.097 1.072v16.038zm-6.484-7.311c-.536.548-.943.873-.943.873l-.008.004-1.46-4.548h4.764c-.307 1.084-.988 2.108-1.651 2.904-1.176-1.392-1.18-1.844-1.18-1.844h-1.222s.05.678 1.7 2.61z" />
+                      </svg>
                     </button>
                     {item.audio_asset_ids.map((a, n) => (
                       <button
@@ -905,8 +1060,7 @@ function PatientSession({ initial }: { initial?: string }) {
                         disabled={busy}
                         onClick={() => void perform(() => help('audio'))}
                       >
-                        <Icon name="voice" />
-                        <Icon name="help" />
+                        <AskPerson audio />
                       </button>
                     )}
                     {language === 'ta' && (
@@ -937,7 +1091,7 @@ function PatientSession({ initial }: { initial?: string }) {
                   </div>
                   {languageMenu && (
                     <nav aria-label="Audio languages">
-                      {(Object.keys(languages) as Language[]).map((lang, n) => (
+                      {(Object.keys(languages) as Language[]).map((lang) => (
                         <button
                           key={lang}
                           aria-label={languages[lang].label}
@@ -949,67 +1103,24 @@ function PatientSession({ initial }: { initial?: string }) {
                           }}
                         >
                           <Icon name="voice" />
-                          <svg viewBox="0 0 32 24" width="28" aria-hidden="true">
-                            {Array.from({ length: 5 }, (_, i) => (
-                              <path
-                                key={i}
-                                d={
-                                  'M' +
-                                  (4 + 6 * i) +
-                                  ' 12v' +
-                                  (i === n ? '-9' : '-3') +
-                                  'm0 0V' +
-                                  (i === n ? 21 : 15)
-                                }
-                                stroke="currentColor"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                              />
-                            ))}
-                          </svg>
+                          <span lang={lang}>{languages[lang].local}</span>
                         </button>
                       ))}
                     </nav>
                   )}
-                  {!task && !retry && (
-                    <div className="patient-actions exercises" aria-label="Practise with pictures">
-                      {(['package', 'quantity', 'time'] as Dimension[]).map((d) => (
-                        <button
-                          key={d}
-                          disabled={busy}
-                          aria-label={'Practice ' + d}
-                          className={
-                            checkedDimensions.includes(item.item_id + ':' + d)
-                              ? 'practised'
-                              : nextPractice === d
-                                ? 'next-practice'
-                                : changed[item.item_id]?.includes(d)
-                                  ? 'changed-dimension'
-                                  : ''
-                          }
-                          onClick={() => void perform(() => start(d))}
-                        >
-                          {d === 'package' ? (
-                            <Pack symbol={item.symbol} />
-                          ) : d === 'quantity' ? (
-                            <Tablet />
-                          ) : (
-                            <Icon name="clock" />
-                          )}
-                          {checkedDimensions.includes(item.item_id + ':' + d) ? (
-                            <span aria-label="Checked in this session">
-                              <Icon name="check" />
-                            </span>
-                          ) : changed[item.item_id]?.includes(d) ? (
-                            <span aria-label="Changed instruction needs a fresh check">
-                              <Icon name="tap" />
-                            </span>
-                          ) : (
-                            <Icon name="tap" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                  {!task && !retry && !advance && (
+                    <button
+                      className="guided-replay"
+                      aria-label="Practise again"
+                      disabled={busy}
+                      onClick={() => void perform(() => start('package', true))}
+                    >
+                      <PracticePicture kind="package" symbol={item.symbol} />
+                      <Icon name="refresh" />
+                      {Boolean(changed[item.item_id]?.length) && completed !== 'time' && (
+                        <span aria-label="Plan updated" role="img" className="updated-dot" />
+                      )}
+                    </button>
                   )}
                 </>
               ) : (
@@ -1021,6 +1132,34 @@ function PatientSession({ initial }: { initial?: string }) {
                 </div>
               )}
               <div ref={focus}>
+                {guided && (stage || completed === 'time') && (
+                  <div className="guided-steps" role="group" aria-label="Guided practice progress">
+                    {steps.map((d, i) => {
+                      const passed = i < (stage ? steps.indexOf(stage) : steps.length);
+                      return (
+                        <span
+                          key={d}
+                          role="img"
+                          aria-current={stage === d ? 'step' : undefined}
+                          className={passed ? 'finished' : ''}
+                          aria-label={d + (passed ? ' complete' : '')}
+                        >
+                          <Icon name={passed ? 'check' : practiceIcon(d,item)} />
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {guiding && stage && showGuide && !advance && !retry && (
+                  <div className="practice-model" aria-hidden="true">
+                    <PracticePicture kind={stage} time={item.times[0]} symbol={item.symbol} />
+                  </div>
+                )}
+                {(advance || retry) && (
+                  <button disabled={busy} aria-label="Return to approved plan" onClick={() => reset()}>
+                    <Icon name="back" />
+                  </button>
+                )}
                 {task && (
                   <section className="practice" aria-label="Show your understanding">
                     {showGuide && (
@@ -1049,7 +1188,7 @@ function PatientSession({ initial }: { initial?: string }) {
                               setQuantity(next.length);
                             }}
                           >
-                            <Tablet />
+                            <DoseUnit form={item.form} />
                             {selectedObjects.includes(n) && <Icon name="check" />}
                           </button>
                         ))}
@@ -1063,7 +1202,7 @@ function PatientSession({ initial }: { initial?: string }) {
                             </span>
                           )}
                           {Array.from({ length: quantity }, (_, i) => (
-                            <Tablet key={i} />
+                            <DoseUnit form={item.form} key={i} />
                           ))}
                         </div>
                         <button
@@ -1080,7 +1219,7 @@ function PatientSession({ initial }: { initial?: string }) {
                           onClick={() => setQuantity((q) => q + 1)}
                         >
                           <Icon name="plus" />
-                          <Tablet />
+                          <DoseUnit form={item.form} />
                         </button>
                       </>
                     ) : (
@@ -1100,7 +1239,7 @@ function PatientSession({ initial }: { initial?: string }) {
                             )
                           }
                         >
-                          {o.time ? <Clock time={o.time} /> : <Pack symbol={o.symbol ?? ''} />}
+                          {o.time ? <Clock time={o.time} /> : <MedicinePack symbol={o.symbol ?? ''} />}
                         </button>
                       ))
                     )}
@@ -1126,23 +1265,13 @@ function PatientSession({ initial }: { initial?: string }) {
                     </button>
                   </section>
                 )}
-                {transferReady && !task && (
-                  <button
-                    aria-label="Check quantity using another format"
-                    disabled={busy}
-                    onClick={() => void perform(() => start('quantity'))}
-                  >
-                    <Icon name="tablet" />
-                    <Icon name="transfer" />
-                  </button>
-                )}
                 {retry && (
                   <div className="explain" key={replay}>
                     <div className="example">
-                      <Pack symbol={item.symbol} />
+                      <MedicinePack symbol={item.symbol} />
                       <Icon name="next" />
                       {retry === 'quantity' ? (
-                        <Count count={item.quantity} tray />
+                        <Count form={item.form} count={item.quantity} tray />
                       ) : retry === 'package' ? (
                         <Badge symbol={item.symbol} />
                       ) : (
@@ -1163,7 +1292,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       className="primary"
                       aria-label="Try again with a fresh task"
                       disabled={busy}
-                      onClick={() => void perform(() => start(retry))}
+                      onClick={() => void perform(() => start(retry, guided))}
                     >
                       <Icon name="tap" />
                       <Icon name="next" />
@@ -1172,7 +1301,7 @@ function PatientSession({ initial }: { initial?: string }) {
                 )}
                 {feedback}
               </div>
-              {!task && !retry && (
+              {!task && !retry && !advance && (
                 <section className="scan-card" aria-label="Check package and record a self-report">
                   {!occurrences.length && (
                     <span aria-label="No scheduled occurrence today">
@@ -1180,16 +1309,12 @@ function PatientSession({ initial }: { initial?: string }) {
                       <Icon name="close" />
                     </span>
                   )}
-                  <div className="scan-actions" hidden={!!validation || camera || signal === 'reported'}>
-                    <button
-                      aria-label="Show manual tag entry"
-                      aria-expanded={manual}
-                      disabled={busy}
-                      onClick={() => setManual((m) => !m)}
-                    >
-                      <Icon name="keyboard" />
-                    </button>
+                  <div
+                    className={'scan-actions' + (cameraFailed ? ' camera-fallback' : '')}
+                    hidden={!!validation || camera || signal === 'reported'}
+                  >
                     <input
+                      ref={manualField}
                       className={manual ? 'manual' : 'patient-file-input'}
                       tabIndex={manual ? 0 : -1}
                       type="password"
@@ -1200,6 +1325,8 @@ function PatientSession({ initial }: { initial?: string }) {
                       onChange={(e) => {
                         stopCamera();
                         setRejected(false);
+                        setDecoded(false);
+                        setCameraFailed(false);
                         setTag(e.target.value);
                         setValidation(null);
                         setSignal('none');
@@ -1222,6 +1349,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       }}
                     />
                     <button
+                      className="choose-photo"
                       aria-label="Choose package QR image"
                       disabled={busy}
                       onClick={() => {
@@ -1229,28 +1357,50 @@ function PatientSession({ initial }: { initial?: string }) {
                         photoInput.current?.click();
                       }}
                     >
-                      <Icon name="photo" />
+                      <ScanPicture photo />
                     </button>
                     <button
                       className="primary"
                       aria-label="Scan package QR"
                       disabled={busy}
-                      onClick={() => void perform(scan)}
+                      onClick={() => void scan()}
                     >
-                      <Icon name="camera" />
-                      <Icon name="scan" />
+                      <ScanPicture />
                     </button>
                   </div>
                   {camera && (
-                    <div className="viewfinder">
+                    <dialog
+                      className="viewfinder"
+                      ref={scannerDialog}
+                      onCancel={stopCamera}
+                      aria-label="Align the package tag in the frame"
+                    >
                       <video ref={video} muted playsInline aria-label="Camera preview" />
-                      <div className="frame" aria-hidden="true">
-                        <Icon name="scan" />
+                      <div className="scan-guide" aria-hidden="true">
+                        <MedicinePack symbol={item.symbol} />
+                        <Icon name="next" />
+                        <ScanPicture />
                       </div>
-                      <button aria-label="Stop camera" onClick={stopCamera}>
-                        <Icon name="close" />
-                      </button>
-                    </div>
+                      <div className="frame" aria-hidden="true">
+                        <div className="demo-tag">
+                          <Icon name="scan" />
+                        </div>
+                      </div>
+                      <div className="camera-controls">
+                        <button aria-label="Stop camera" onClick={stopCamera}>
+                          <Icon name="close" />
+                        </button>
+                        <button
+                          aria-label="Use a saved QR photo"
+                          onClick={() => {
+                            beginScan();
+                            photoInput.current?.click();
+                          }}
+                        >
+                          <ScanPicture photo />
+                        </button>
+                      </div>
+                    </dialog>
                   )}
                   <div ref={scanner} className="match">
                     {(validation || signal === 'reported') && (
@@ -1271,12 +1421,19 @@ function PatientSession({ initial }: { initial?: string }) {
                       </div>
                     )}
                     {rejected && (
-                      <div className="blocked" role="img" aria-label="Package rejected">
+                      <div className="blocked">
                         <Icon name="hand" />
-                        <span className="reject-tag">
+                        <span className="reject-tag" role="img" aria-label="Package rejected">
                           <Icon name="scan" />
                           <Icon name="close" />
                         </span>
+                        <button
+                          disabled={busy}
+                          aria-label="Retry package scan"
+                          onClick={() => void scan()}
+                        >
+                          <Icon name="refresh" />
+                        </button>
                       </div>
                     )}
                     <button
@@ -1327,7 +1484,7 @@ function PatientSession({ initial }: { initial?: string }) {
                     {validation && (visual === 'unneeded' || visual === 'consistent') && (
                       <div className="matched">
                         <div role="img" aria-label="Enrolled package association matched">
-                          <Pack symbol={item.symbol} />
+                          <MedicinePack symbol={item.symbol} />
                           <Icon name="check" />
                         </div>
                         <button
@@ -1336,45 +1493,33 @@ function PatientSession({ initial }: { initial?: string }) {
                           disabled={busy}
                           onClick={() => void perform(report)}
                         >
-                          <Icon name="hand" />
-                          <Icon name="check" />
+                          <svg
+                            className="report-person"
+                            viewBox="0 0 84 56"
+                            aria-hidden="true"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <circle cx="23" cy="15" r="10" fill="#ffcf85" />
+                            <path d="M5 50v-8q0-14 18-14t18 14v8Z" fill="#468189" />
+                            <path
+                              d="M45 5h30q5 0 5 5v22q0 5-5 5H54l-10 9v-9q-5 0-5-5V10q0-5 6-5Z"
+                              fill="#fffaf0"
+                            />
+                            <path d="m50 21 6 6 13-14" stroke="#17606b" strokeWidth="5" />
+                          </svg>
                         </button>
                       </div>
                     )}
                   </div>
                 </section>
               )}
-              <div className="support">
+              <div className="support" hidden={!!advance || !cue || cue.itemId !== item.item_id || !!task}>
                 {' '}
-                <div className="patient-actions" aria-label="Optional practice cues">
-                  <button
-                    aria-label="Enable personal practice cues"
-                    aria-pressed={cueEnabled}
-                    disabled={busy}
-                    onClick={() => {
-                      setCueEnabled((v) => !v);
-                      setDismissedKeys([]);
-                    }}
-                  >
-                    <Icon name="bell" />
-                  </button>
-                  {cueEnabled && (
-                    <button
-                      aria-label={`Practice cue style: ${cueMode}`}
-                      disabled={busy}
-                      onClick={() =>
-                        setCueMode((v) =>
-                          v === 'highlight' ? 'icon' : v === 'icon' ? 'audio' : 'highlight',
-                        )
-                      }
-                    >
-                      <Icon
-                        name={cueMode === 'highlight' ? 'tap' : cueMode === 'audio' ? 'voice' : 'bell'}
-                      />
-                    </button>
-                  )}
-                </div>
-                {cue && cue.itemId === item.item_id && !task && (
+                {cue && cue.itemId === item.item_id && !advance && !task && (
                   <div
                     className={
                       cue.preference === 'highlight' ? 'patient-actions practice-cue' : 'patient-actions'
@@ -1386,7 +1531,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       onClick={() => void perform(openCue)}
                     >
                       <Icon name="bell" />
-                      <Icon name={dimensionIcons[cue.dimension]} />
+                      <Icon name={practiceIcon(cue.dimension,item)} />
                     </button>
                     <button
                       aria-label="Dismiss this practice cue"

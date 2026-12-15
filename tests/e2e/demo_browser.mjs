@@ -37,7 +37,12 @@ try{
   await p.getByLabel('Patient credential',{exact:true}).fill('patient');
   await check('login');
   await button('Open plan').click();
-  await button('Practice quantity').waitFor();await check('plan');
+  await button('Choose circle').waitFor();await check('automatic package practice');
+  await button('Return to approved plan').click();
+  await p.reload();
+  await p.getByLabel('Patient credential',{exact:true}).fill('patient');
+  await button('Open plan').click();
+  await button('Practise again').waitFor();await check('returning plan');
   await p.getByLabel('Plan tools',{exact:true}).click();
   await button('Print approved visual plan').waitFor();
   await check('wordless plan tools');
@@ -90,8 +95,11 @@ try{
   await button('Tamil').click();
   await button('Choose audio language: Tamil').waitFor();
 
+  await p.getByLabel('Plan tools',{exact:true}).click();
   await button('Enable personal practice cues').click();
-  await button('Practice quantity').click();
+  await button('End session').waitFor({state:'hidden'});
+  await button('Practise again').click();
+  await button('Choose circle').click();await button('Check answer').click();
   await button('Add one object').click();await button('Add one object').click();
   await button('Check answer').click();
   await button('Try again with a fresh task').waitFor();await check('retry');
@@ -104,6 +112,9 @@ try{
   await button('Add one object').click();
   await button('Check answer').click();
   await p.getByRole('status',{name:'Check passed'}).waitFor();await check('passed');
+  await button('Choose 08:00').click();await button('Check answer').click();
+  await p.locator('.guided-steps .finished').nth(2).waitFor();
+  await p.getByLabel('Plan tools',{exact:true}).click();
   await button('Check quantity using another format').click();
   await button('Select object position 4').click();
   await check('alternate quantity format');
@@ -114,13 +125,13 @@ try{
   await p.getByRole('region',{name:'Previously approved reference only. Connect and refresh before acting.'}).waitFor();
   assert.equal(await button('Validate package association').count(),0);
   assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
-  assert.equal(await button('Practice quantity').count(),0);
+  assert.equal(await button('Practise again').count(),0);
   await check('offline status');
   await p.context().setOffline(false);
   // Connectivity alone must not restore report permissions.
   assert.equal(await button('Validate package association').count(),0);
   await button('Reconnect and check current plan').click();
-  await button('Practice quantity').waitFor();
+  await button('Practise again').waitFor();
 
   await button('Scan package QR').click();
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
@@ -137,11 +148,10 @@ try{
   assert.equal(await tagField.inputValue(),'');
   assert.equal(p.url(),safeLocation);
   await check('unsafe QR payload');
+  const rejected=p.waitForResponse(r=>r.url().endsWith('/packages/validate'));
   await photo.setInputFiles(join(fixtures,'qr-unenrolled.png'));
   await p.waitForFunction(()=>document.querySelector('[aria-label="Package tag manual entry"]')?.value==='X'.repeat(43));
   assert.deepEqual(unexpectedUpload,[]);
-  const rejected=p.waitForResponse(r=>r.url().endsWith('/packages/validate'));
-  await button('Validate package association').click();
   assert.equal((await rejected).status(),409);
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
   assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
@@ -151,6 +161,7 @@ try{
   await p.waitForFunction(expected=>document.querySelector('[aria-label="Package tag manual entry"]')?.value===expected,tag);
   assert.deepEqual(unexpectedUpload,[]);
   await check('photo QR');
+  await button('Start a new package scan').click();
   // Supply a fixture stream only in the software test, not in the app.
   const imageBytes=await readFile(join(fixtures,'qr-package.png'));
   await p.evaluate(async data=>{
@@ -162,7 +173,7 @@ try{
     const ctx=canvas.getContext('2d');
     if(!ctx)throw Error('Cannot create fixture stream');
     ctx.imageSmoothingEnabled=false;
-    const draw=()=>ctx.drawImage(image,0,0,400,400);
+    const draw=()=>window.releaseFrame&&ctx.drawImage(image,0,0,400,400);
     draw();
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
       const stream=canvas.captureStream(10);
@@ -172,10 +183,12 @@ try{
     }});
   },imageBytes.toString('base64'));
   await button('Scan package QR').click();
+  await p.locator('dialog.viewfinder[open]').waitFor();
+  await check('scanner');
+  await p.evaluate(()=>{window.releaseFrame=true;});
   await p.waitForFunction(expected=>document.querySelector('[aria-label="Package tag manual entry"]')?.value===expected,tag);
   await check('local frame decoder');
 
-  await button('Validate package association').click();
   if(appearance){
     const compare=button('Compare photo with the reviewed fictional reference');
     await compare.waitFor();

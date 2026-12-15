@@ -132,3 +132,12 @@ def test_database_persists_between_instances(tmp_path):
         p,_,_=prepared(first)
     with TestClient(create_app(path,SESSIONS)) as second:
         assert call(second,'GET','/patient/plan','patient').json()['data']['version_id']==p['version_id']
+
+
+def test_approved_capsule_form_is_distinct_from_package_symbol(client):
+    data = copy.deepcopy(BASE)
+    data['items'][0].update(form='capsule',unit='capsule',symbol='square')
+    assert approve(client,draft(client,data)).status_code == 200
+    item = call(client,'GET','/patient/plan','patient').json()['data']['items'][0]
+    assert (item['form'],item['symbol']) == ('capsule','square')
+    assert 'medicine' not in item and 'evidence' not in item

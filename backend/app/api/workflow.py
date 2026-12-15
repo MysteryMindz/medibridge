@@ -194,7 +194,7 @@ def patient_plan(request: Request, language: Language = "ta", who=Depends(identi
             variants=[v for v in variants if not v['id'].endswith('-02-retry')]
             dimensions={v['dimension'] for v in variants}
             audio_status='available' if dimensions=={'package','quantity','time'} else 'partial' if variants else 'unavailable'
-            items.append({'item_id':item['item_id'],'symbol':item['symbol'],'quantity':item['quantity'],'times':item['times'],'food_instruction':item['food_instruction'],'occurrences':occurrences,'audio_status':audio_status,'audio_asset_ids':[v['audio'] for v in variants],'explanation_variants':[{'variant_id':v['id'],'dimension':v['dimension'],'audio_asset_id':v['audio']} for v in variants]})
+            items.append({'form':item['form'],'item_id':item['item_id'],'symbol':item['symbol'],'quantity':item['quantity'],'times':item['times'],'food_instruction':item['food_instruction'],'occurrences':occurrences,'audio_status':audio_status,'audio_asset_ids':[v['audio'] for v in variants],'explanation_variants':[{'variant_id':v['id'],'dimension':v['dimension'],'audio_asset_id':v['audio']} for v in variants]})
         return result(request,{'version_id':plan['version_id'],'timezone':plan['timezone'],'items':items})
 
 
