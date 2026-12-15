@@ -153,6 +153,21 @@ def test_english_speech_preserves_language_and_pending_review():
     assert manifest['provider_reported_character_cost']==15
 
 
+def test_fallback_keeps_review_gate():
+    paths = []
+    def handler(request):
+        paths.append(request.url.path)
+        if len(paths) < 3:
+            return httpx.Response(503)
+        return httpx.Response(200, json=response({"items": [{"item_id": "source-1", "evidence": "fixture"}]}))
+
+    adapter = GeminiExtractor("fake", "primary", transport=httpx.MockTransport(handler))
+    result = run(adapter.extract(b"fake", "image/png"))
+    assert paths[0] == paths[1]
+    assert paths[2].endswith("/gemini-3.1-flash-lite:generateContent")
+    assert "AI_EXTRACTED_REVIEW_REQUIRED" in result.unresolved_flags
+
+
 def test_hydrogen_bounded_transcription_timeout(caplog):
     calls = []
     def delay(req):
@@ -161,6 +176,7 @@ def test_hydrogen_bounded_transcription_timeout(caplog):
     adapter = GeminiExtractor("fake", "gemini-4-hydrogen", transport=httpx.MockTransport(delay))
     with pytest.raises(TimeoutError):
         run(adapter.extract(b"fake", "image/png"))
-    assert len(calls) == 1
+    assert len(calls) == 3
+    assert "thinkingConfig" not in calls[-1]
     assert calls[0]["thinkingConfig"]["thinkingLevel"] == "LOW"
     assert "private payload" not in caplog.text

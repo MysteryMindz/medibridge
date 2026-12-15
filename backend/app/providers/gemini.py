@@ -1,4 +1,5 @@
 """Opt-in Gemini REST extraction. All results remain reviewer-only drafts."""
+import asyncio
 import logging
 import base64
 import json
@@ -45,11 +46,48 @@ def wire_schema():
 
 
 class GeminiExtractor:
-    def __init__(self, api_key: str, model: str, *, transport=None, timeout: float = 100):
+    def __init__(self, api_key: str, model: str, *, transport=None, timeout: float = 100,
+                 retry_transient: bool = True):
         if not api_key or not re.fullmatch(r"[A-Za-z0-9._-]+", model):
             raise ValueError("Gemini requires an API key and explicit model ID")
         self._key, self.model = api_key, model
         self._transport, self.timeout = transport, timeout
+
+        self.retry_transient = retry_transient
+
+    async def _generate(self, client, payload):
+        fallback = "gemini-3.1-flash-lite"
+        models = [self.model]
+        if self.retry_transient:
+            models.append(self.model)
+            if self.model != fallback:
+                models.append(fallback)
+
+        for index, model in enumerate(models):
+            config = dict(payload["generationConfig"])
+            if model == "gemini-4-hydrogen":
+                config["thinkingConfig"] = {"thinkingLevel": "LOW"}
+            delay = 0.5 * 2**index
+            try:
+                response = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": self._key},
+                    json={**payload, "generationConfig": config},
+                    timeout=min(self.timeout, 32) if self.retry_transient else self.timeout)
+                response.raise_for_status()
+                return response
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in {408, 429, 500, 502, 503, 504} or index == len(models)-1:
+                    raise
+                retry_after = exc.response.headers.get("retry-after")
+                if retry_after is not None:
+                    if not re.fullmatch(r"[0-9]{1,2}", retry_after) or int(retry_after) > 5:
+                        raise
+                    delay = max(delay, int(retry_after))
+            except (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError):
+                if index == len(models)-1:
+                    raise
+            await asyncio.sleep(delay)
 
     async def extract(self, image: bytes, mime_type: str) -> ExtractionResult:
         if mime_type not in {"image/png", "image/jpeg"} or not image or len(image) > 8 * 1024 * 1024:
@@ -62,15 +100,11 @@ class GeminiExtractor:
                 "maxOutputTokens": 4096, "responseMimeType": "application/json",
                 "responseJsonSchema": wire_schema()},
         }
-        if self.model == "gemini-4-hydrogen":
-            payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "LOW"}
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout,
                                          follow_redirects=False, trust_env=False) as client:
-                response = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
-                    headers={"x-goog-api-key": self._key}, json=payload)
-                response.raise_for_status()
+                async with asyncio.timeout(self.timeout):
+                    response = await self._generate(client, payload)
             if len(response.content) > 256 * 1024:
                 raise ValueError("oversized response")
             body = response.json()
@@ -96,6 +130,8 @@ class GeminiExtractor:
                 if item.form not in {None, "tablet", "capsule"}:
                     flags.append(f"{item.item_id}:UNSUPPORTED_REGIMEN")
             return result.model_copy(update={"unresolved_flags": list(dict.fromkeys(flags))})
+        except TimeoutError:
+            raise ExtractionTimeout("Extraction timed out") from None
         except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
             if isinstance(exc, httpx.TimeoutException):
                 logging.getLogger(__name__).warning("Gemini timeout (%s)", type(exc).__name__)

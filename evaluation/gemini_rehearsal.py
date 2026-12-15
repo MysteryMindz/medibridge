@@ -49,7 +49,7 @@ async def rehearse(*, live=False, authorized=False, environ=None, transport=None
         model = env.get("MEDIBRIDGE_GEMINI_MODEL")
         if not key or not model:
             raise ValueError("Set an authorized Gemini key and explicit MEDIBRIDGE_GEMINI_MODEL locally")
-        client = GeminiExtractor(key, model, transport=transport)
+        client = GeminiExtractor(key, model, transport=transport, retry_transient=False)
     else:
         # Never use real credentials or a caller's network transport in offline mode.
         client = GeminiExtractor("offline-placeholder", "offline-fixture",
