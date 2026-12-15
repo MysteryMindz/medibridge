@@ -1384,3 +1384,12 @@ dialog.viewfinder[open] {
 .patient .plan-tool-grid .patient-actions {grid-column:1/-1;display:flex;border-bottom:1px solid #9dbebb;padding-bottom:8px}
 .patient .plan-tool-grid button {display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px}
 .patient .plan-tool-grid button[aria-label="End session"] {grid-column:1/-1;border-top:1px solid #d9c5b0;background:#fff2e8;color:#943d27}
+
+.patient .access-scan {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  width:min(100%,330px); min-height:112px; margin:24px auto;
+  background:#031926; color:#fffcf5; border-radius:24px;
+}
+.patient .access-scan svg {width:clamp(36px,12vw,60px);height:auto}
+.patient .access-scan svg:nth-child(2) {width:25px;color:#ffcf63}
+.patient .access-camera video {display:block;width:100%;max-height:55svh;object-fit:cover;border-radius:18px;filter:blur(5px)}

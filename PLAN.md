@@ -2,13 +2,27 @@
 
 13 December 2026 · Three developers · Track 02 · Proposed implementation
 
+## Final judging priorities · 15 December 2026
+
+The participant guide, pages 2 and 4, governs scoring. The older delivery schedule below is historical. The goal is an independent demonstration of which package, how much and when without reading. Give the patient the phone after the pharmacist prepares the plan. No coaching during the test.
+
+| Judging area | Evidence to show |
+| --- | --- |
+| Problem understanding | Show how two similar packages can be confused at home. Have the pharmacist attach matching symbol labels without covering original instructions. The caregiver sees unresolved difficulties. |
+| Innovation and originality | Demonstrate one wrong quantity, a different approved cue, then a fresh attempt. Distinguish package stickers from tablet or capsule illustrations. |
+| Technical feasibility | Scan the private access QR on an ordinary phone. Check every patient step for visible text and numerals. Test the printed plan without browser headers. Keep the access QR separate from package tags. |
+| Impact | Ask a first-time participant to match both packages, construct both quantities and choose both times unaided. Record first attempts, corrections, time and requests for help. Demonstrate swapped-tag rejection. Report only observed results. A self-report cannot verify ingestion. |
+| AI and technology | Show the fictional image beside the Gemini draft, review before publication, then play reviewed cues. Identify deterministic retries accurately. Do not claim live tuned selection. |
+
+Before departure give the patient the wordless take-home sheet. Repeat the three tasks with the sheet after closing the phone session. The printed plan is a reference only. It cannot check a tag or retrieve updates. Issue a fresh sheet and invite after a change. A one-use invite and a 30-minute session do not establish independent long-term digital access. Physical phone, paper, audio comprehension and unassisted user checks remain release gates.
+
 ## 1. Product decision
 
 **MediBridge helps a patient understand a professionally verified medication plan, demonstrate it without reading, and check the enrolled package before recording a report.**
 
 Build one polished, reliable loop:
 
-**Prescription → reviewed plan → wordless Tamil guidance → constructive show-me → error-specific explanation → fresh check → package association → patient report.**
+**Prescription → reviewed plan → wordless guidance with English or Tamil audio → constructive show-me → error-specific explanation → fresh check → package association → patient report.**
 
 Then add the flagship extension: **a professionally approved plan change re-teaches only the changed instructions and blocks stale confirmations.**
 

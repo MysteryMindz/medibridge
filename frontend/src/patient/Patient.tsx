@@ -78,15 +78,7 @@ function PatientSession({ initial }: { initial?: string }) {
     if (location.hash.startsWith('#invite=')) {
       const invite = new URLSearchParams(location.hash.slice(1)).get('invite');
       history.replaceState(null, '', location.pathname);
-      void perform(async () => {
-        const response = await fetch('/api/v1/patient/redeem', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({token:invite}), cache:'no-store', redirect:'error',
-        });
-        if (!response.ok) throw Error('INVALID_INVITE');
-        const {data} = await response.json();
-        await load(data.credential);
-      }, true).finally(() => setJoining(false));
+      void joinPlan(invite);
     } else if (initial) void perform(() => load(initial), true).finally(() => setJoining(false));
   }, [initial]);
 
@@ -431,7 +423,24 @@ function PatientSession({ initial }: { initial?: string }) {
     setTag(value);
     if (occurrence) await validate(value, occurrence);
   }
-  async function scan() {
+  const localDemo = ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+  async function joinPlan(invite: string | null) {
+    setJoining(true);
+    try {
+      await perform(async () => {
+        if (!invite || !/^[A-Za-z0-9_-]{43}$/.test(invite)) throw Error('INVALID_INVITE');
+        const response = await fetch('/api/v1/patient/redeem', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({token:invite}), cache:'no-store', redirect:'error',
+        });
+        if (!response.ok) throw Error('INVALID_INVITE');
+        const {data} = await response.json();
+        await load(data.credential);
+      }, true);
+    } finally { setJoining(false); }
+  }
+
+  async function scan(access = false) {
     beginScan();
     stopAudio();
     setCamera(true);
@@ -501,6 +510,12 @@ function PatientSession({ initial }: { initial?: string }) {
             value = decodePixels(video.current, video.current.videoWidth, video.current.videoHeight);
           if (scanId !== scanNonce.current) return;
           if (stream.current && value !== null) {
+            if (access) {
+              stopCamera();
+              const prefix = location.origin + '/patient#invite=';
+              await joinPlan(value.startsWith(prefix) ? value.slice(prefix.length) : null);
+              return;
+            }
             if (!opaqueTag(value)) {
               stopCamera();
               setSignal('error');
@@ -901,7 +916,18 @@ function PatientSession({ initial }: { initial?: string }) {
         </section>
       ) : !plan ? (
         <section className="patient-card patient-entry">
-          {!joining && (
+          {!joining && (camera ? (
+            <div className="access-camera">
+              <video ref={video} muted playsInline aria-label="Access QR camera" />
+              <button aria-label="Stop access camera" onClick={stopCamera}><Icon name="close" /></button>
+            </div>
+          ) : (
+            <button className="access-scan" disabled={busy} aria-label="Scan patient access QR"
+              onClick={() => void scan(true)}>
+              <Icon name="camera" /><Icon name="next" /><Icon name="scan" />
+            </button>
+          ))}
+          {!joining && !camera && localDemo && (
             <form onSubmit={event => {event.preventDefault(); if (credential && !busy) void perform(() => load(credential), true);}}>
 <div className="entry-guide" aria-hidden="true">
               <svg className="key-icon" viewBox="0 0 100 100" aria-hidden="true">

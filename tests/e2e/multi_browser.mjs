@@ -16,8 +16,15 @@ try {
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
   context.setDefaultTimeout(7000);
   context.on('page',p=>p.on('pageerror',()=>errors.push('script error')));
+  // Simulate a hosted origin while sending all requests only to the loopback fixture.
+  const origin='https://medibridge.test';
+  await context.route(origin+'/**',async route=>{
+    const path=new URL(route.request().url());
+    const response=await route.fetch({url:base+path.pathname+path.search,maxRedirects:0});
+    await route.fulfill({response});
+  });
   const reviewer=await context.newPage();
-  await reviewer.goto(base+'/reviewer');
+  await reviewer.goto(origin+'/reviewer');
   await reviewer.getByLabel('Reviewer credential',{exact:true}).fill(credential('reviewer'));
   await reviewer.getByRole('button',{name:'Connect workspace'}).click();
   await reviewer.getByRole('button',{name:'Create patient access QR'}).click();
@@ -30,9 +37,37 @@ try {
     return {pixels:Array.from(ctx.getImageData(0,0,c.width,c.height).data),w:c.width,h:c.height};
   });
   const link=jsQR(new Uint8ClampedArray(image.pixels),image.w,image.h)?.data;
-  assert(link?.startsWith(base+'/patient#invite='));
+  assert(link?.startsWith(origin+'/patient#invite='));
   const patient=await context.newPage();
-  await patient.goto(link);
+  await patient.goto(origin+'/patient');
+  const scan=patient.getByRole('button',{name:'Scan patient access QR'});
+  await scan.waitFor();
+  assert.equal(await patient.locator('input').count(),0);
+  let redemptionCount=0;
+  patient.on('request',r=>{if(r.url().endsWith('/patient/redeem'))redemptionCount++});
+  await patient.evaluate(pixels=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=pixels.w;canvas.height=pixels.h;
+    const ctx=canvas.getContext('2d');
+    const data=new ImageData(new Uint8ClampedArray(pixels.pixels),pixels.w,pixels.h);
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
+      const stream=canvas.captureStream(10);
+      const timer=setInterval(()=>{
+        if(stream.getTracks()[0].readyState==='ended')clearInterval(timer);
+        else ctx.putImageData(data,0,0);
+      },70);
+      return stream;
+    }});
+    Object.defineProperty(window,'BarcodeDetector',{configurable:true,value:class {
+      async detect(){return [{rawValue:'https://unrelated.invalid/patient#invite='+'x'.repeat(43)}]}
+    }});
+  },image);
+  await scan.click();
+  await patient.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
+  assert.equal(redemptionCount,0);
+  assert.equal(patient.url(),origin+'/patient');
+  await patient.evaluate(()=>Object.defineProperty(window,'BarcodeDetector',{value:undefined}));
+  await scan.click();
   const button=name=>patient.getByRole('button',{name,exact:typeof name==='string'});
   const wordless=async()=>{
     assert.doesNotMatch(await patient.locator('main').innerText(),/[\p{L}\p{N}]/u);
@@ -40,14 +75,15 @@ try {
   };
   await button('Choose circle').waitFor();
   await button('Return to approved plan').click();
-  assert.equal(patient.url(),base+'/patient');
+  assert.equal(patient.url(),origin+'/patient');
   assert.equal(await patient.getByLabel('Plan changed').count(),0);
   await wordless();
   const replay=await context.newPage();
   const denied=replay.waitForResponse(r=>r.url().endsWith('/patient/redeem'));
   await replay.goto(link);
   assert(!(await denied).ok());
-  await replay.getByLabel('Patient credential',{exact:true}).waitFor();
+  await replay.getByRole('button',{name:'Scan patient access QR'}).waitFor();
+  assert.equal(redemptionCount,1);
   await replay.close();
   for(const [shape,count,other] of [['circle',1,'square'],['square',2,'circle']]){
     await button('Package '+shape).click();
