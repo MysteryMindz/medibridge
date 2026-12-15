@@ -1407,3 +1407,6 @@ dialog.viewfinder[open] {
   min-width: 128px;
   min-height: 58px;
 }
+.viewfinder .camera-retry {grid-row:2;display:flex;gap:12px;background:white;color:#163735;padding:18px}
+.viewfinder .camera-retry svg {width:42px;height:42px}
+.viewfinder .camera-retry + .camera-controls {grid-row:3}
