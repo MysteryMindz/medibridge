@@ -3,6 +3,8 @@ import type { components } from '../generated/api';
 export type Medicine = components['schemas']['PatientItem'];
 
 const paths = {
+  settings: 'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
+  down: 'M12 3v17m-6-6 6 6 6-6',
   refresh: 'M20 9a8.5 8.5 0 1 0 0 6M20 3v6h-6',
   exit: 'M10 4H4v16h6M10 12h11m-4-4 4 4-4 4',
   next: 'M4 12h16m-7-7 7 7-7 7',
@@ -189,5 +191,23 @@ export function TakeHome({ items }: { items: Medicine[] }) {
         </article>
       ))}
     </section>
+  );
+}
+
+// The package and object count come only from the approved item. No scene depicts a dose.
+export function GuideBackdrop() {
+  return (
+    <svg className="guide-scenery" aria-hidden="true" viewBox="0 0 460 180" preserveAspectRatio="none">
+      <path fill="#d2efe2" d="M0 44Q85 21 196 97T460 85V180H0Z" />
+      <path fill="#b7e3d2" d="M0 126Q61 81 207 131T460 90V180H0Z" />
+      <path fill="#87ceba" d="M0 158Q139 184 275 144T460 137V180H0Z" />
+      <g stroke="#348973" strokeWidth="2" fill="none" strokeLinecap="round">
+        <path d="M17 180Q20 129 7 105m12 52 16-27M436 180q3-38 19-66m-16 46-7-24" />
+      </g>
+      <path
+        fill="#419d84"
+        d="M17 141Q-2 132 6 101q17 13 11 40m3 10q-3-24 20-30-3 24-20 30m423-9q-6-16 14-37 4 24-14 37m-4 16q-19-6-16-33 19 5 16 33"
+      />
+    </svg>
   );
 }

@@ -12,7 +12,7 @@ type Item = components['schemas']['PatientItem'];
 type Task = components['schemas']['TaskView'];
 type Attempt = components['schemas']['AttemptView'];
 type Dimension = 'package' | 'quantity' | 'time';
-import { Badge, Clock, Count, Food, Icon, Pack, Tablet, TakeHome } from './Pictures';
+import { Badge, Clock, Count, Food, GuideBackdrop, Icon, Pack, Tablet, TakeHome } from './Pictures';
 export { Clock } from './Pictures';
 const dimensionIcons = { package: 'pack', quantity: 'tablet', time: 'clock' } as const;
 function clipIcon(item: Item, n: number) {
@@ -551,7 +551,7 @@ function PatientSession({ initial }: { initial?: string }) {
   const occurrences = item?.occurrences.filter((o) => o.startsWith(today(plan!.timezone))) ?? [];
 
   useEffect(() => {
-    if (task || retry || camera || tag || signal !== 'none')
+    if (task || retry || camera || (tag && !manual) || signal !== 'none')
       (tag && !occurrence && !rejected
         ? schedule
         : camera || (!retry && !task && tag)
@@ -577,6 +577,21 @@ function PatientSession({ initial }: { initial?: string }) {
   }
   const ambiguous = !!plan && !distinct(plan);
   const showGuide = !task?.recall_delay_seconds;
+  const nextPractice =
+    item && completed && !validation && signal === 'passed'
+      ? (['package', 'quantity', 'time'] as const).find(
+          (d) => !checkedDimensions.includes(item.item_id + ':' + d),
+        )
+      : undefined;
+  const toolsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (e: PointerEvent) => {
+      const tools = toolsRef.current;
+      if (tools?.open && e.target instanceof Node && !tools.contains(e.target)) tools.open = false;
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, []);
   const helpButton = (
     <button
       className="assist"
@@ -591,6 +606,7 @@ function PatientSession({ initial }: { initial?: string }) {
     <div
       role="status"
       className={'response ' + (busy ? 'working' : signal)}
+      data-inline={Boolean(!busy && (rejected || (signal === 'passed' && validation)))}
       aria-label={
         busy
           ? 'Working'
@@ -640,45 +656,69 @@ function PatientSession({ initial }: { initial?: string }) {
     <main className="patient" aria-label="Fictional medication plan demonstration">
       <header>
         <Mark />
+        {plan && !ambiguous && !referenceOnly && helpButton}
         {token && (
-          <>
-            {plan && !referenceOnly && !ambiguous && !task && !camera && (
-              <button
-                disabled={busy}
-                aria-label="Print approved visual plan"
-                onClick={() => void perform(printPlan)}
-              >
-                <Icon name="print" />
-              </button>
-            )}
-            <button
-              aria-label="Refresh active plan"
-              disabled={busy}
-              onClick={() => void perform(() => load(), true)}
-            >
-              <Icon name="refresh" />
-            </button>
-            <button
-              aria-label="End session"
-              disabled={busy}
-              onClick={() => {
-                reference.current.clear();
-                reset();
-                locked.current = false;
-                setReferenceOnly(false);
-                setObservations([]);
-                setDismissedKeys([]);
-                setCueEnabled(false);
-                setLanguage('en');
-                setLanguageMenu(false);
-                setToken('');
-                setCredential('');
-                setPlan(null);
+          <details
+            className="plan-tools"
+            ref={toolsRef}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+            onBlur={(event) => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+                event.currentTarget.open = false;
+            }}
+          >
+            <summary aria-label="Plan tools">
+              <Icon name="settings" />
+            </summary>
+            <div
+              onClick={(e) => {
+                const tools = e.currentTarget.closest('details');
+                if (tools) tools.open = false;
               }}
             >
-              <Icon name="exit" />
-            </button>
-          </>
+              {plan && !referenceOnly && !ambiguous && !task && !camera && (
+                <button
+                  disabled={busy}
+                  aria-label="Print approved visual plan"
+                  onClick={() => void perform(printPlan)}
+                >
+                  <Icon name="print" />
+                </button>
+              )}
+              <button
+                aria-label="Refresh active plan"
+                disabled={busy}
+                onClick={() => void perform(() => load(), true)}
+              >
+                <Icon name="refresh" />
+              </button>
+              <button
+                aria-label="End session"
+                disabled={busy}
+                onClick={() => {
+                  reference.current.clear();
+                  reset();
+                  locked.current = false;
+                  setReferenceOnly(false);
+                  setObservations([]);
+                  setDismissedKeys([]);
+                  setCueEnabled(false);
+                  setLanguage('en');
+                  setLanguageMenu(false);
+                  setToken('');
+                  setCredential('');
+                  setPlan(null);
+                }}
+              >
+                <Icon name="exit" />
+              </button>
+            </div>
+          </details>
         )}
       </header>
       {printing && plan && !referenceOnly && !ambiguous && <TakeHome items={plan.items} />}
@@ -762,21 +802,22 @@ function PatientSession({ initial }: { initial?: string }) {
                   setIndex(n);
                 }}
               >
-                <Pack symbol={i.symbol} />
-                {Boolean(changed[i.item_id]?.length) && (
-                  <span aria-label="Plan changed">
-                    <Icon name="refresh" />
-                  </span>
-                )}
+                <Badge symbol={i.symbol} />
+                {index === n && <Icon name="check" />}
               </button>
             ))}
           </nav>
           {item && (
-            <section className="patient-card" key={item.item_id}>
+            <section
+              className={'patient-card active-plan' + (task || retry ? ' practising' : '')}
+              key={item.item_id}
+            >
               {showGuide ? (
                 <>
                   <div className="guide">
+                    <GuideBackdrop />
                     <Pack symbol={item.symbol} />
+                    <Icon name="next" />
                     <div>
                       <Count count={item.quantity} />
                       <Food mode={item.food_instruction} />
@@ -810,7 +851,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       item.times.map((t) => <Clock key={t} time={t} />)
                     )}
                   </div>
-                  <div className="patient-actions">
+                  <div className="patient-actions sound-bar">
                     <button
                       aria-label={'Choose audio language: ' + languages[language].label}
                       aria-expanded={languageMenu}
@@ -844,14 +885,16 @@ function PatientSession({ initial }: { initial?: string }) {
                         <Icon name="mute" />
                       </span>
                     )}
-                    <button
-                      aria-label="Request audio help"
-                      disabled={busy}
-                      onClick={() => void perform(() => help('audio'))}
-                    >
-                      <Icon name="voice" />
-                      <Icon name="help" />
-                    </button>
+                    {(!item.audio_asset_ids.length || languageMenu) && (
+                      <button
+                        aria-label="Request audio help"
+                        disabled={busy}
+                        onClick={() => void perform(() => help('audio'))}
+                      >
+                        <Icon name="voice" />
+                        <Icon name="help" />
+                      </button>
+                    )}
                     {language === 'ta' && (
                       <>
                         <button
@@ -915,23 +958,37 @@ function PatientSession({ initial }: { initial?: string }) {
                     </nav>
                   )}
                   {!task && !retry && (
-                    <div className="patient-actions exercises">
+                    <div className="patient-actions exercises" aria-label="Practise with pictures">
                       {(['package', 'quantity', 'time'] as Dimension[]).map((d) => (
                         <button
                           key={d}
                           disabled={busy}
                           aria-label={'Practice ' + d}
-                          className={changed[item.item_id]?.includes(d) ? 'changed-dimension' : ''}
+                          className={
+                            checkedDimensions.includes(item.item_id + ':' + d)
+                              ? 'practised'
+                              : nextPractice === d
+                                ? 'next-practice'
+                                : changed[item.item_id]?.includes(d)
+                                  ? 'changed-dimension'
+                                  : ''
+                          }
                           onClick={() => void perform(() => start(d))}
                         >
-                          <Icon name={dimensionIcons[d]} />
+                          {d === 'package' ? (
+                            <Pack symbol={item.symbol} />
+                          ) : d === 'quantity' ? (
+                            <Tablet />
+                          ) : (
+                            <Icon name="clock" />
+                          )}
                           {checkedDimensions.includes(item.item_id + ':' + d) ? (
                             <span aria-label="Checked in this session">
                               <Icon name="check" />
                             </span>
                           ) : changed[item.item_id]?.includes(d) ? (
                             <span aria-label="Changed instruction needs a fresh check">
-                              <Icon name="refresh" />
+                              <Icon name="tap" />
                             </span>
                           ) : (
                             <Icon name="tap" />
@@ -952,6 +1009,16 @@ function PatientSession({ initial }: { initial?: string }) {
               <div ref={focus}>
                 {task && (
                   <section className="practice" aria-label="Show your understanding">
+                    {showGuide && (
+                      <button
+                        className="back-plan"
+                        disabled={busy}
+                        aria-label="Return to approved plan"
+                        onClick={() => reset()}
+                      >
+                        <Icon name="back" />
+                      </button>
+                    )}
                     {task.dimension === 'quantity' && task.interaction_mode === 'select_objects' ? (
                       <div className="select-tray" aria-label="Select matching number of objects">
                         {Array.from({ length: 12 }, (_, n) => (
@@ -976,6 +1043,11 @@ function PatientSession({ initial }: { initial?: string }) {
                     ) : task.dimension === 'quantity' ? (
                       <>
                         <div className="objects basket" role="img" aria-label={quantity + ' selected'}>
+                          {quantity === 0 && (
+                            <span className="touch-cue">
+                              <Icon name="tap" />
+                            </span>
+                          )}
                           {Array.from({ length: quantity }, (_, i) => (
                             <Tablet key={i} />
                           ))}
@@ -1031,7 +1103,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       </button>
                     )}
                     <button
-                      className="primary"
+                      className="primary submit-practice"
                       aria-label="Check answer"
                       disabled={busy || (task.dimension === 'quantity' ? !quantity : !choices.length)}
                       onClick={() => void perform(answer)}
@@ -1094,7 +1166,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       <Icon name="close" />
                     </span>
                   )}
-                  <div className="scan-actions">
+                  <div className="scan-actions" hidden={!!validation || camera || signal === 'reported'}>
                     <button
                       aria-label="Show manual tag entry"
                       aria-expanded={manual}
@@ -1167,6 +1239,17 @@ function PatientSession({ initial }: { initial?: string }) {
                     </div>
                   )}
                   <div ref={scanner} className="match">
+                    {(validation || signal === 'reported') && (
+                      <button
+                        className="rescan"
+                        aria-label="Start a new package scan"
+                        disabled={busy}
+                        onClick={beginScan}
+                      >
+                        <Icon name="camera" />
+                        <Icon name="refresh" />
+                      </button>
+                    )}
                     {tag && !occurrence && !rejected && (
                       <div className="clock-prompt">
                         <Icon name="clock" />
@@ -1176,12 +1259,15 @@ function PatientSession({ initial }: { initial?: string }) {
                     {rejected && (
                       <div className="blocked" role="img" aria-label="Package rejected">
                         <Icon name="hand" />
-                        <Icon name="scan" />
-                        <Icon name="close" />
+                        <span className="reject-tag">
+                          <Icon name="scan" />
+                          <Icon name="close" />
+                        </span>
                       </div>
                     )}
                     <button
                       className={tag && occurrence ? 'primary' : ''}
+                      hidden={!tag || !occurrence || !!validation || rejected || camera}
                       aria-label="Validate package association"
                       disabled={busy || !tag || !occurrence}
                       onClick={() => void perform(validate)}
@@ -1227,7 +1313,7 @@ function PatientSession({ initial }: { initial?: string }) {
                     {validation && (visual === 'unneeded' || visual === 'consistent') && (
                       <div className="matched">
                         <div role="img" aria-label="Enrolled package association matched">
-                          <Badge symbol={item.symbol} />
+                          <Pack symbol={item.symbol} />
                           <Icon name="check" />
                         </div>
                         <button
@@ -1297,7 +1383,6 @@ function PatientSession({ initial }: { initial?: string }) {
                     </button>
                   </div>
                 )}
-                {helpButton}
               </div>
             </section>
           )}
