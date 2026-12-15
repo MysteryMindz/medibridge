@@ -76,12 +76,49 @@ export function Pack({ symbol }: { symbol: string }) {
     </svg>
   );
 }
+// Crimped edges and the shape label identify a fictional pouch without showing
+// any extra units that could be mistaken for the prescribed quantity.
+export function MedicinePack({ symbol }: { symbol: string }) {
+  return (
+    <svg className="mb-pack pouch" viewBox="0 0 112 132" role="img" aria-label={'Package ' + symbol}>
+      <ellipse cx="56" cy="124" rx="48" ry="6" fill="#031926" opacity=".14" />
+      <path
+        d="M10 9 18 4H99L105 9 101 29 104 113 99 124H16L8 119 12 31Z"
+        fill="#9dbebb"
+        stroke="#031926"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10 9H99L96 31 99 117H9L13 31Z"
+        fill="#fffcf5"
+        stroke="#031926"
+        strokeWidth="2.3"
+        strokeLinejoin="round"
+      />
+      <path d="M11 10H98L96 24H13Z" fill="#ffcc66" />
+      <path d="M14 25H96M10 104H98" stroke="#031926" strokeWidth="2" />
+      <path
+        d="M17 17H94M16 111H94"
+        stroke="#031926"
+        strokeOpacity=".38"
+        strokeWidth="7"
+        strokeDasharray="1.5 3.5"
+      />
+      <path fill="#f4e9cd" d="M14 26H24L20 36 18 96 26 103H11ZM86 26H95L98 103H86L92 94 90 34Z" />
+      <path d="M97 32L103 17M99 114L103 110" fill="none" stroke="#031926" strokeWidth="1.7" />
+      <g transform="translate(24 34)">
+        <Badge symbol={symbol} />
+      </g>
+    </svg>
+  );
+}
 export function Tablet() {
   return (
-    <svg className="mb-tablet" viewBox="0 0 48 48" aria-hidden="true" stroke="#164c44" strokeWidth="2.6">
-      <circle cx="24" cy="26" r="19" fill="#9acac0" />
-      <circle cx="24" cy="21" r="18.5" fill="white" />
-      <path d="M12 33 36 9" />
+    <svg className="mb-tablet" viewBox="0 0 48 48" aria-hidden="true" stroke="#26284e" strokeWidth="2.6">
+      <circle cx="24" cy="26" r="19" fill="#dba950" />
+      <circle cx="24" cy="21" r="18.5" fill="#fff1c9" />
+      <path d="M13 32 35 10" />
     </svg>
   );
 }
@@ -96,7 +133,7 @@ export function Count({ count, tray = false }: { count: number; tray?: boolean }
     >
       <span className="objects" key={pass}>
         {Array.from({ length: count }, (_, n) => (
-          <span key={n} style={{ animationDelay: n * 410 + 'ms' }}>
+          <span key={n} style={{ animationDelay: n * 480 + 'ms' }}>
             <Tablet />
           </span>
         ))}
@@ -112,7 +149,7 @@ export function Clock({ time }: { time: string }) {
   return (
     <span className="clock-wrap" role="img" aria-label={time}>
       <svg className="sky" viewBox="0 0 68 56" aria-hidden="true">
-        <rect width="68" height="56" rx="16" fill={night ? '#193954' : h < 15 ? '#ccebf4' : '#ffe0ae'} />
+        <rect width="68" height="56" rx="16" fill={night ? '#292c56' : h < 15 ? '#f8d9af' : '#ffe0ae'} />
         {night ? (
           <path fill="#ffffe1" d="M33 6a14 14 0 1 0 15 19Q28 25 33 6M13 11h3v3h-3zM51 9h3v3h-3z" />
         ) : (
@@ -125,9 +162,9 @@ export function Clock({ time }: { time: string }) {
             strokeWidth="1.5"
           />
         )}
-        <path fill={night ? '#8baabe' : '#83c7ac'} d="M0 38Q19 17 46 47L0 40Z" />
+        <path fill={night ? '#8baabe' : '#e98d6a'} d="M0 38Q19 17 46 47L0 40Z" />
         <path
-          fill={night ? '#517688' : '#308370'}
+          fill={night ? '#666aa1' : '#b7513d'}
           d="M0 39Q14 48 45 34Q60 28 68 34V40Q68 56 52 56H16Q0 56 0 39"
         />
       </svg>
@@ -176,7 +213,7 @@ export function TakeHome({ items }: { items: Medicine[] }) {
     <section className="take-home" aria-label="Approved visual prescription">
       {items.map((i) => (
         <article key={i.item_id}>
-          <Pack symbol={i.symbol} />
+          <MedicinePack symbol={i.symbol} />
           <div className="objects">
             {Array.from({ length: i.quantity }, (_, n) => (
               <Tablet key={n} />
@@ -198,14 +235,14 @@ export function TakeHome({ items }: { items: Medicine[] }) {
 export function GuideBackdrop() {
   return (
     <svg className="guide-scenery" aria-hidden="true" viewBox="0 0 460 180" preserveAspectRatio="none">
-      <path fill="#d2efe2" d="M0 44Q85 21 196 97T460 85V180H0Z" />
-      <path fill="#b7e3d2" d="M0 126Q61 81 207 131T460 90V180H0Z" />
-      <path fill="#87ceba" d="M0 158Q139 184 275 144T460 137V180H0Z" />
-      <g stroke="#348973" strokeWidth="2" fill="none" strokeLinecap="round">
+      <path fill="#f8debf" d="M0 44Q85 21 196 97T460 85V180H0Z" />
+      <path fill="#e9a17b" d="M0 126Q61 81 207 131T460 90V180H0Z" />
+      <path fill="#bd5844" d="M0 158Q139 184 275 144T460 137V180H0Z" />
+      <g stroke="#35376f" strokeWidth="2" fill="none" strokeLinecap="round">
         <path d="M17 180Q20 129 7 105m12 52 16-27M436 180q3-38 19-66m-16 46-7-24" />
       </g>
       <path
-        fill="#419d84"
+        fill="#373967"
         d="M17 141Q-2 132 6 101q17 13 11 40m3 10q-3-24 20-30-3 24-20 30m423-9q-6-16 14-37 4 24-14 37m-4 16q-19-6-16-33 19 5 16 33"
       />
     </svg>

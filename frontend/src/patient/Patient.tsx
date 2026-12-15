@@ -12,7 +12,7 @@ type Item = components['schemas']['PatientItem'];
 type Task = components['schemas']['TaskView'];
 type Attempt = components['schemas']['AttemptView'];
 type Dimension = 'package' | 'quantity' | 'time';
-import { Badge, Clock, Count, Food, GuideBackdrop, Icon, Pack, Tablet, TakeHome } from './Pictures';
+import { Badge, Clock, Count, Food, GuideBackdrop, Icon, MedicinePack, Tablet, TakeHome } from './Pictures';
 export { Clock } from './Pictures';
 const dimensionIcons = { package: 'pack', quantity: 'tablet', time: 'clock' } as const;
 function clipIcon(item: Item, n: number) {
@@ -583,6 +583,10 @@ function PatientSession({ initial }: { initial?: string }) {
           (d) => !checkedDimensions.includes(item.item_id + ':' + d),
         )
       : undefined;
+  const manualField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (manual) manualField.current?.focus();
+  }, [manual]);
   const toolsRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const dismiss = (e: PointerEvent) => {
@@ -681,6 +685,48 @@ function PatientSession({ initial }: { initial?: string }) {
                 if (tools) tools.open = false;
               }}
             >
+              {plan && !referenceOnly && !ambiguous && (
+                <>
+                  <div className="patient-actions" aria-label="Optional practice cues">
+                    <button
+                      aria-label="Enable personal practice cues"
+                      aria-pressed={cueEnabled}
+                      disabled={busy}
+                      onClick={() => {
+                        setCueEnabled((v) => !v);
+                        setDismissedKeys([]);
+                      }}
+                    >
+                      <Icon name="bell" />
+                    </button>
+                    {cueEnabled && (
+                      <button
+                        aria-label={`Practice cue style: ${cueMode}`}
+                        disabled={busy}
+                        onClick={() =>
+                          setCueMode((v) =>
+                            v === 'highlight' ? 'icon' : v === 'icon' ? 'audio' : 'highlight',
+                          )
+                        }
+                      >
+                        <Icon
+                          name={cueMode === 'highlight' ? 'tap' : cueMode === 'audio' ? 'voice' : 'bell'}
+                        />
+                      </button>
+                    )}
+                  </div>
+                  {!task && !retry && !camera && !validation && signal !== 'reported' && (
+                    <button
+                      aria-label="Show manual tag entry"
+                      aria-expanded={manual}
+                      disabled={busy}
+                      onClick={() => setManual((m) => !m)}
+                    >
+                      <Icon name="keyboard" />
+                    </button>
+                  )}
+                </>
+              )}
               {plan && !referenceOnly && !ambiguous && !task && !camera && (
                 <button
                   disabled={busy}
@@ -735,7 +781,7 @@ function PatientSession({ initial }: { initial?: string }) {
           {!expired && (
             <div aria-label="Previously approved package symbols">
               {plan.items.map((i) => (
-                <Pack key={i.item_id} symbol={i.symbol} />
+                <MedicinePack key={i.item_id} symbol={i.symbol} />
               ))}
             </div>
           )}
@@ -814,9 +860,9 @@ function PatientSession({ initial }: { initial?: string }) {
             >
               {showGuide ? (
                 <>
-                  <div className="guide">
+                  <div className="guide" key={item.item_id}>
                     <GuideBackdrop />
-                    <Pack symbol={item.symbol} />
+                    <MedicinePack symbol={item.symbol} />
                     <Icon name="next" />
                     <div>
                       <Count count={item.quantity} />
@@ -976,7 +1022,7 @@ function PatientSession({ initial }: { initial?: string }) {
                           onClick={() => void perform(() => start(d))}
                         >
                           {d === 'package' ? (
-                            <Pack symbol={item.symbol} />
+                            <MedicinePack symbol={item.symbol} />
                           ) : d === 'quantity' ? (
                             <Tablet />
                           ) : (
@@ -1086,7 +1132,7 @@ function PatientSession({ initial }: { initial?: string }) {
                             )
                           }
                         >
-                          {o.time ? <Clock time={o.time} /> : <Pack symbol={o.symbol ?? ''} />}
+                          {o.time ? <Clock time={o.time} /> : <MedicinePack symbol={o.symbol ?? ''} />}
                         </button>
                       ))
                     )}
@@ -1125,7 +1171,7 @@ function PatientSession({ initial }: { initial?: string }) {
                 {retry && (
                   <div className="explain" key={replay}>
                     <div className="example">
-                      <Pack symbol={item.symbol} />
+                      <MedicinePack symbol={item.symbol} />
                       <Icon name="next" />
                       {retry === 'quantity' ? (
                         <Count count={item.quantity} tray />
@@ -1167,15 +1213,8 @@ function PatientSession({ initial }: { initial?: string }) {
                     </span>
                   )}
                   <div className="scan-actions" hidden={!!validation || camera || signal === 'reported'}>
-                    <button
-                      aria-label="Show manual tag entry"
-                      aria-expanded={manual}
-                      disabled={busy}
-                      onClick={() => setManual((m) => !m)}
-                    >
-                      <Icon name="keyboard" />
-                    </button>
                     <input
+                      ref={manualField}
                       className={manual ? 'manual' : 'patient-file-input'}
                       tabIndex={manual ? 0 : -1}
                       type="password"
@@ -1313,7 +1352,7 @@ function PatientSession({ initial }: { initial?: string }) {
                     {validation && (visual === 'unneeded' || visual === 'consistent') && (
                       <div className="matched">
                         <div role="img" aria-label="Enrolled package association matched">
-                          <Pack symbol={item.symbol} />
+                          <MedicinePack symbol={item.symbol} />
                           <Icon name="check" />
                         </div>
                         <button
@@ -1330,36 +1369,8 @@ function PatientSession({ initial }: { initial?: string }) {
                   </div>
                 </section>
               )}
-              <div className="support">
+              <div className="support" hidden={!cue || cue.itemId !== item.item_id || !!task}>
                 {' '}
-                <div className="patient-actions" aria-label="Optional practice cues">
-                  <button
-                    aria-label="Enable personal practice cues"
-                    aria-pressed={cueEnabled}
-                    disabled={busy}
-                    onClick={() => {
-                      setCueEnabled((v) => !v);
-                      setDismissedKeys([]);
-                    }}
-                  >
-                    <Icon name="bell" />
-                  </button>
-                  {cueEnabled && (
-                    <button
-                      aria-label={`Practice cue style: ${cueMode}`}
-                      disabled={busy}
-                      onClick={() =>
-                        setCueMode((v) =>
-                          v === 'highlight' ? 'icon' : v === 'icon' ? 'audio' : 'highlight',
-                        )
-                      }
-                    >
-                      <Icon
-                        name={cueMode === 'highlight' ? 'tap' : cueMode === 'audio' ? 'voice' : 'bell'}
-                      />
-                    </button>
-                  )}
-                </div>
                 {cue && cue.itemId === item.item_id && !task && (
                   <div
                     className={

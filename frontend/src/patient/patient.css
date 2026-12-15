@@ -1,12 +1,12 @@
 body:has(.patient) {
   margin: 0;
-  background: #f4f8f5;
+  background: #f4e9cd;
 }
 .patient {
   max-width: 608px;
   margin: auto;
   padding: 12px 14px 36px;
-  color: #104a42;
+  color: #031926;
   text-align: center;
   min-height: 100svh;
 }
@@ -51,8 +51,8 @@ body:has(.patient) {
   min-height: 54px;
   min-width: 54px;
   border-radius: 17px;
-  border: 2px solid #bcd9d0;
-  color: #0b534a;
+  border: 2px solid #9dbebb;
+  color: #031926;
   background: #fff;
   padding: 9px;
   touch-action: manipulation;
@@ -72,10 +72,10 @@ body:has(.patient) {
   box-shadow: none;
 }
 .patient button[aria-pressed='true'] {
-  border-color: #006758;
+  border-color: #468189;
   box-shadow:
-    inset 0 0 0 2px #006758,
-    0 4px #a6cfc1;
+    inset 0 0 0 2px #468189,
+    0 4px #77aca2;
 }
 .patient header button {
   background: transparent;
@@ -120,7 +120,7 @@ body:has(.patient) {
   box-shadow: 0 15px 60px #14483a0b;
 }
 .guide {
-  background: #e6f5ed;
+  background: #fffaf0;
   border-radius: 22px;
   padding: 20px 12px;
   gap: clamp(10px, 4vw, 32px);
@@ -181,8 +181,8 @@ body:has(.patient) {
 .patient .primary,
 .patient .listen {
   color: white;
-  background: #07594f;
-  border-color: #07594f;
+  background: #031926;
+  border-color: #031926;
   box-shadow: none;
   min-width: 82px;
 }
@@ -191,12 +191,12 @@ body:has(.patient) {
 }
 .patient .assist,
 .patient .add-object {
-  background: #ffdb88;
+  background: #ffcf63;
   border-color: #eeb954;
   box-shadow: none;
 }
 .exercises {
-  border-top: 1px solid #dbe9e4;
+  border-top: 1px solid #dcd1b9;
   padding-top: 16px;
   flex-wrap: nowrap;
 }
@@ -214,7 +214,7 @@ body:has(.patient) {
 .patient .changed-dimension {
   border-style: dashed;
   border-color: #ad7715;
-  background: #fff9df;
+  background: #fffaf0;
 }
 .practice,
 .explain,
@@ -223,11 +223,11 @@ body:has(.patient) {
   border-radius: 22px;
   padding: 14px 8px;
   margin: 16px auto;
-  background: #eff6f3;
+  background: #fffaf0;
 }
 .practice,
 .explain {
-  background: #ffefc9;
+  background: #fff0cf;
 }
 .practice button {
   position: relative;
@@ -256,7 +256,7 @@ body:has(.patient) {
   position: absolute;
   right: 0;
   bottom: 0;
-  background: #07594f;
+  background: #031926;
   color: white;
   width: 21px;
   height: 21px;
@@ -288,16 +288,16 @@ body:has(.patient) {
   margin: 12px auto;
   padding: 12px;
   border-radius: 18px;
-  background: #dcf4e9;
-  color: #006352;
+  background: #d2e8e2;
+  color: #031926;
 }
 .response.error,
 .blocked {
   background: #ffdfd8;
-  color: #992e22;
+  color: #ae4630;
 }
 .response.help {
-  background: #ffefc9;
+  background: #fff0cf;
 }
 .response .mb-icon,
 .blocked .mb-icon {
@@ -316,7 +316,7 @@ body:has(.patient) {
 .matched {
   padding: 16px;
   margin: 15px auto 0;
-  border-top: 2px solid #9fc8bc;
+  border-top: 2px solid #77aca2;
   gap: 24px;
 }
 .matched .mb-badge {
@@ -335,7 +335,7 @@ body:has(.patient) {
   overflow: hidden;
   border-radius: 24px;
   aspect-ratio: 1;
-  background: #0b3936;
+  background: #031926;
 }
 .patient video {
   width: 100%;
@@ -367,7 +367,7 @@ body:has(.patient) {
   display: block;
   width: 100%;
   height: 56px;
-  border: 2px solid #b6d4ca;
+  border: 2px solid #9dbebb;
   border-radius: 12px;
   padding: 12px;
   font-size: 22px;
@@ -422,7 +422,7 @@ body:has(.patient) {
 @media (prefers-reduced-motion: no-preference) {
   .mb-count .objects span,
   .basket > .mb-tablet:last-child {
-    animation: count-in 0.4s ease-out;
+    animation: unit-count 0.46s ease-out;
   }
   .tray .objects span {
     animation: place-in 0.42s backwards;
@@ -549,14 +549,14 @@ body:has(.patient) {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: #f4f8f5;
+  background: #f4e9cd;
   padding: 8px 0;
   gap: 12px;
   margin: 0 0 8px;
 }
 .patient header .assist {
   border: 0;
-  background: #ffda7c;
+  background: #ffcf63;
   border-radius: 50%;
   width: 50px;
   height: 50px;
@@ -576,7 +576,7 @@ body:has(.patient) {
   display: none;
 }
 .plan-tools[open] summary {
-  background: #daeee6;
+  background: #e1eeeb;
   border-radius: 50%;
 }
 .plan-tools > div {
@@ -590,8 +590,8 @@ body:has(.patient) {
   border-radius: 18px;
   box-shadow: 0 6px 28px #123d3633;
 }
-.plan-tools button:last-child {
-  color: #9a3527;
+.plan-tools > div > button:last-child {
+  color: #ae4630;
 }
 .patient nav[aria-label='Choose package'] {
   gap: 12px;
@@ -604,13 +604,13 @@ body:has(.patient) {
 }
 .patient nav[aria-label='Choose package'] button[aria-pressed='true'] {
   background: white;
-  border-color: #07594f;
+  border-color: #031926;
 }
 .patient nav[aria-label='Choose package'] .mb-icon {
   position: absolute;
   right: -5px;
   bottom: -3px;
-  background: #07594f;
+  background: #031926;
   color: white;
   width: 24px;
   height: 24px;
@@ -633,7 +633,7 @@ body:has(.patient) {
   isolation: isolate;
   border-radius: 0;
   padding: 20px 22px;
-  background: #eaf7f1;
+  background: #e1eeeb;
   gap: clamp(6px, 3vw, 20px);
 }
 .guide-scenery {
@@ -672,11 +672,11 @@ body:has(.patient) {
 .active-plan > .clock-list button {
   padding: 7px;
   background: #fff;
-  border-color: #deebe5;
+  border-color: #9dbebb;
 }
 .active-plan > .clock-list button[aria-pressed='true'] {
-  border-color: #07594f;
-  background: #ebfaf3;
+  border-color: #031926;
+  background: #d2e8e2;
   position: relative;
 }
 .active-plan > .clock-list button[aria-pressed='true']:after {
@@ -687,7 +687,7 @@ body:has(.patient) {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #07594f;
+  background: #031926;
 }
 .active-plan .sound-bar {
   gap: 5px;
@@ -697,10 +697,10 @@ body:has(.patient) {
   border: none;
   min-width: 48px;
   padding: 7px;
-  background: #edf6f1;
+  background: #e1eeeb;
 }
 .sound-bar .listen {
-  background: #115c53;
+  background: #343568;
   min-width: 62px;
 }
 .sound-bar > span {
@@ -715,7 +715,7 @@ body:has(.patient) {
 .active-plan .exercises button {
   min-height: 78px;
   border: 0;
-  background: #ebf4ef;
+  background: #e1eeeb;
   border-radius: 16px;
   gap: 5px;
 }
@@ -735,13 +735,13 @@ body:has(.patient) {
   height: 24px;
 }
 .active-plan .exercises .changed-dimension {
-  background: #fff2d3;
+  background: #fff0cf;
 }
 .active-plan .exercises .practised {
-  background: #d5f2e7;
+  background: #d2e8e2;
 }
 .active-plan .exercises .next-practice {
-  outline: 3px solid #15725f;
+  outline: 3px solid #468189;
   outline-offset: -3px;
 }
 .active-plan .scan-card {
@@ -760,7 +760,7 @@ body:has(.patient) {
   min-height: 58px;
 }
 .scan-actions button:not(.primary) {
-  border-color: #e1eee9;
+  border-color: #dcd1b9;
 }
 .scan-card .match {
   margin: 0;
@@ -793,7 +793,7 @@ body:has(.patient) {
 }
 .match .matched {
   margin-top: 8px;
-  background: #ddf6e9;
+  background: #d2e8e2;
   border: 0;
   border-radius: 18px;
   gap: 18px;
@@ -826,7 +826,7 @@ body:has(.patient) {
   margin: 8px 14px;
 }
 .active-plan .support {
-  border-top: 1px solid #e3eee9;
+  border-top: 1px solid #dcd1b9;
   padding: 4px 14px;
   justify-content: center;
 }
@@ -840,7 +840,7 @@ body:has(.patient) {
   border-radius: 0;
   margin: 12px 0 0;
   padding: 18px 12px;
-  background: #fff3d6;
+  background: #fff0cf;
 }
 .practice .basket {
   background: white;
@@ -909,5 +909,192 @@ body:has(.patient) {
     50% {
       transform: translateY(5px) scale(0.94);
     }
+  }
+}
+
+body:has(.patient),
+.patient header {
+  background: #f4e9cd;
+}
+.patient header > svg rect {
+  fill: #031926;
+}
+.patient header .assist {
+  color: #031926;
+  background: #ffcf63;
+}
+.patient .plan-tools > div {
+  width: min(310px, 86vw);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  background: #fffcf6;
+}
+.plan-tools .patient-actions {
+  margin: 0;
+  gap: 4px;
+}
+.patient .plan-tools button {
+  background: #f1ede4;
+  border-radius: 13px;
+  color: #031926;
+}
+.patient .plan-tools button[aria-pressed='true'] {
+  background: #9dbebb;
+}
+.patient .active-plan {
+  background: #fffcf6;
+}
+.patient nav[aria-label='Choose package'] button {
+  background: #fffcf6;
+  border-color: #c6bfae;
+}
+.patient nav[aria-label='Choose package'] button[aria-pressed='true'] {
+  border-color: #031926;
+  box-shadow: 0 0 0 2px #031926;
+}
+.patient .mb-badge circle {
+  fill: #17606b;
+}
+.patient .mb-badge path {
+  fill: #ae4630;
+}
+.patient .mb-badge rect {
+  fill: #393c78;
+}
+.patient .guide {
+  background: #fff3d9;
+  min-height: 168px;
+  padding-block: 16px 26px;
+}
+.patient .guide .pouch {
+  width: clamp(96px, 27vw, 132px);
+}
+.patient .guide .mb-count {
+  background: #fffdfa;
+  box-shadow: 0 4px 0 #03192619;
+}
+.patient .guide .food-cue {
+  width: fit-content;
+  margin: 8px auto -9px;
+  background: #fffcf6;
+  border-radius: 24px;
+  padding: 4px 10px;
+}
+.patient .practising .guide {
+  padding-block: 10px 18px;
+  min-height: 116px;
+}
+.patient .practising .guide .pouch {
+  width: 76px;
+}
+.patient .active-plan > .clock-list button {
+  border-color: #c7d9d6;
+  background: white;
+  padding: 8px;
+}
+.patient .active-plan > .clock-list button[aria-pressed='true'] {
+  background: #d2e8e2;
+  border-color: #031926;
+  box-shadow: inset 0 0 0 1px #031926;
+}
+.patient .active-plan .exercises .changed-dimension {
+  background: #f7e7c6;
+}
+.patient .active-plan .exercises .practised {
+  background: #d2e8e2;
+}
+.patient .active-plan .exercises .next-practice {
+  background: #e1eeeb;
+  outline-color: #468189;
+}
+.patient .sound-bar .listen {
+  background: #343568;
+  color: white;
+}
+.patient .scan-actions .primary {
+  min-height: 62px;
+}
+.patient .scan-actions button:not(.primary) {
+  border-color: #9dbebb;
+}
+.patient .match .rescan {
+  background: #e1eeeb;
+}
+.patient .objects span {
+  position: relative;
+}
+.patient .practice .basket {
+  border-color: #ad5638;
+}
+.patient button:focus-visible,
+.patient input:focus-visible,
+.patient summary:focus-visible {
+  outline: 3px solid #ae4630;
+  outline-offset: 2px;
+}
+.patient .response.passed,
+.patient .response.reported {
+  background: #d2e8e2;
+}
+.patient .matched .pouch {
+  width: 62px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes unit-count {
+    0%,
+    100% {
+      transform: none;
+    }
+    42% {
+      transform: translateY(-6px) scale(1.12);
+    }
+  }
+  .mb-count:not(.tray) .objects span:after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 3px solid #ae4630;
+    border-radius: 50%;
+    opacity: 0;
+    animation: unit-ring 0.46s ease-out;
+    animation-delay: inherit;
+  }
+  @keyframes unit-ring {
+    35% {
+      opacity: 1;
+      transform: scale(1.07);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.18);
+    }
+  }
+  .patient .response:is(.passed, .reported) svg:last-child path,
+  .matched [role='img'] > .mb-icon path {
+    stroke-dasharray: 30;
+    animation: draw-confirm 0.3s ease-out;
+  }
+  @keyframes draw-confirm {
+    from {
+      stroke-dashoffset: 30;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+@media (max-width: 375px) {
+  .patient .active-plan > .clock-list button {
+    padding: 5px;
+  }
+  .patient .guide {
+    gap: 5px;
+    padding-inline: 12px;
+  }
+}
+@media print {
+  body:has(.patient) {
+    background: white;
   }
 }

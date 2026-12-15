@@ -90,7 +90,9 @@ try{
   await button('Tamil').click();
   await button('Choose audio language: Tamil').waitFor();
 
+  await p.getByLabel('Plan tools',{exact:true}).click();
   await button('Enable personal practice cues').click();
+  await button('End session').waitFor({state:'hidden'});
   await button('Practice quantity').click();
   await button('Add one object').click();await button('Add one object').click();
   await button('Check answer').click();
