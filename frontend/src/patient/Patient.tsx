@@ -91,6 +91,32 @@ function PatientSession({ initial }: { initial?: string }) {
     [key, setKey] = useState(''),
     [changed, setChanged] = useState<Record<string, string[]>>({}),
     [camera, setCamera] = useState(false);
+  const scannerDialog = useRef<HTMLDialogElement>(null);
+  const [visual, setVisual] = useState<'none' | 'unneeded' | 'required' | 'consistent' | 'uncertain'>(
+    'none',
+  );
+  const [cameraFailed, setCameraFailed] = useState(false);
+  const [decoded, setDecoded] = useState(false);
+  useEffect(() => {
+    if (!camera) return;
+    const dialog = scannerDialog.current;
+    dialog?.showModal();
+    const close = () => {
+      if (document.hidden) stopCamera();
+    };
+    document.addEventListener('visibilitychange', close);
+    return () => {
+      dialog?.close();
+      document.removeEventListener('visibilitychange', close);
+    };
+  }, [camera]);
+  useEffect(() => {
+    if (
+      (rejected || visual === 'uncertain') &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      navigator.vibrate?.(65);
+  }, [rejected, visual]);
   const cameraDeadline = useRef<ReturnType<typeof setTimeout> | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null),
@@ -102,9 +128,7 @@ function PatientSession({ initial }: { initial?: string }) {
     scanTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [referenceOnly, setReferenceOnly] = useState(false),
     [expired, setExpired] = useState(false);
-  const [visual, setVisual] = useState<'none' | 'unneeded' | 'required' | 'consistent' | 'uncertain'>(
-    'none',
-  );
+
   const referenceFile = useRef<HTMLInputElement>(null);
   const [language, setLanguage] = useState<Language>('en'),
     [languageMenu, setLanguageMenu] = useState(false),
@@ -154,6 +178,8 @@ function PatientSession({ initial }: { initial?: string }) {
     audioUrl.current = '';
   }
   function reset() {
+    setCameraFailed(false);
+    setDecoded(false);
     setGuided(false);
     setAdvance(null);
     setAutoStart(false);
@@ -366,6 +392,9 @@ function PatientSession({ initial }: { initial?: string }) {
     }
   }
   function beginScan() {
+    setCameraFailed(false);
+    setDecoded(false);
+    setManual(false);
     setRejected(false);
     stopCamera();
     setTag('');
@@ -378,14 +407,21 @@ function PatientSession({ initial }: { initial?: string }) {
     const g = generation.current,
       n = scanNonce.current;
     const value = await decodePhoto(file);
-    if (g === generation.current && n === scanNonce.current) setTag(value);
+    if (g === generation.current && n === scanNonce.current) await acceptCode(value);
+  }
+  async function acceptCode(value: string) {
+    setDecoded(true);
+    setTag(value);
+    if (occurrence) await validate(value, occurrence);
   }
   async function scan() {
     beginScan();
+    stopAudio();
     setCamera(true);
     const scanId = scanNonce.current,
       started = Date.now();
     cameraDeadline.current = setTimeout(() => {
+      setCameraFailed(true);
       stopCamera();
       setSignal('error');
     }, 30000);
@@ -414,6 +450,7 @@ function PatientSession({ initial }: { initial?: string }) {
       }
       stream.current = s;
       await new Promise((r) => setTimeout(r, 50));
+      if (scanId !== scanNonce.current) return;
       if (!video.current) {
         stopCamera();
         return;
@@ -446,15 +483,14 @@ function PatientSession({ initial }: { initial?: string }) {
           if (!detector)
             value = decodePixels(video.current, video.current.videoWidth, video.current.videoHeight);
           if (scanId !== scanNonce.current) return;
-          if (value !== null) {
+          if (stream.current && value !== null) {
             if (!opaqueTag(value)) {
               stopCamera();
               setSignal('error');
               return;
             }
-            setTag(value);
-            setValidation(null);
             stopCamera();
+            await perform(() => acceptCode(value));
             return;
           }
         } catch {
@@ -465,21 +501,25 @@ function PatientSession({ initial }: { initial?: string }) {
         scanTimer.current = setTimeout(tick, 350);
       };
       await tick();
-    } catch (e) {
+    } catch {
+      if (scanId !== scanNonce.current) return;
       stopCamera();
-      throw e;
+      setCameraFailed(true);
+      setSignal('error');
     }
   }
-  async function validate() {
+  async function validate(code = tag, slot = occurrence) {
     if (!plan || !item) return;
     setValidation(null);
-    if (!opaqueTag(tag)) throw Error('INVALID_TAG');
+    if (!slot || !item.occurrences.includes(slot) || !slot.startsWith(today(plan.timezone)))
+      throw Error('INVALID_OCCURRENCE');
+    if (!opaqueTag(code)) throw Error('INVALID_TAG');
     const epoch = connectionEpoch.current;
     const r = await api<{ validation_id: string }>('/packages/validate', token, 'POST', {
-      token: tag,
+      token: code,
       version_id: plan.version_id,
       item_id: item.item_id,
-      occurrence_id: occurrence,
+      occurrence_id: slot,
     });
     if (locked.current || epoch !== connectionEpoch.current) return;
     const requirement = await api<{ reference_required: boolean }>(
@@ -917,7 +957,10 @@ function PatientSession({ initial }: { initial?: string }) {
                       <Food mode={item.food_instruction} />
                     </div>
                   </div>
-                  <div className="clock-list" ref={schedule}>
+                  <div
+                    className={'clock-list' + (decoded && tag && !occurrence ? ' awaiting-time' : '')}
+                    ref={schedule}
+                  >
                     {tag && !occurrence && !rejected && occurrences.length > 0 && <Icon name="tap" />}
                     {!task && !retry && !advance && occurrences.length ? (
                       <>
@@ -935,6 +978,11 @@ function PatientSession({ initial }: { initial?: string }) {
                               setVisual('none');
                               setKey('');
                               setOccurrence(o);
+                              if (decoded && tag && !rejected) void perform(() => validate(tag, o));
+                              else if (rejected) {
+                                setTag('');
+                                setDecoded(false);
+                              }
                             }}
                           >
                             <Clock time={o.slice(11, 16)} />
@@ -1260,7 +1308,10 @@ function PatientSession({ initial }: { initial?: string }) {
                       <Icon name="close" />
                     </span>
                   )}
-                  <div className="scan-actions" hidden={!!validation || camera || signal === 'reported'}>
+                  <div
+                    className={'scan-actions' + (cameraFailed ? ' camera-fallback' : '')}
+                    hidden={!!validation || camera || signal === 'reported'}
+                  >
                     <input
                       ref={manualField}
                       className={manual ? 'manual' : 'patient-file-input'}
@@ -1273,6 +1324,8 @@ function PatientSession({ initial }: { initial?: string }) {
                       onChange={(e) => {
                         stopCamera();
                         setRejected(false);
+                        setDecoded(false);
+                        setCameraFailed(false);
                         setTag(e.target.value);
                         setValidation(null);
                         setSignal('none');
@@ -1295,6 +1348,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       }}
                     />
                     <button
+                      className="choose-photo"
                       aria-label="Choose package QR image"
                       disabled={busy}
                       onClick={() => {
@@ -1308,21 +1362,44 @@ function PatientSession({ initial }: { initial?: string }) {
                       className="primary"
                       aria-label="Scan package QR"
                       disabled={busy}
-                      onClick={() => void perform(scan)}
+                      onClick={() => void scan()}
                     >
                       <ScanPicture />
                     </button>
                   </div>
                   {camera && (
-                    <div className="viewfinder">
+                    <dialog
+                      className="viewfinder"
+                      ref={scannerDialog}
+                      onCancel={stopCamera}
+                      aria-label="Align the package tag in the frame"
+                    >
                       <video ref={video} muted playsInline aria-label="Camera preview" />
-                      <div className="frame" aria-hidden="true">
-                        <Icon name="scan" />
+                      <div className="scan-guide" aria-hidden="true">
+                        <MedicinePack symbol={item.symbol} />
+                        <Icon name="next" />
+                        <ScanPicture />
                       </div>
-                      <button aria-label="Stop camera" onClick={stopCamera}>
-                        <Icon name="close" />
-                      </button>
-                    </div>
+                      <div className="frame" aria-hidden="true">
+                        <div className="demo-tag">
+                          <Icon name="scan" />
+                        </div>
+                      </div>
+                      <div className="camera-controls">
+                        <button aria-label="Stop camera" onClick={stopCamera}>
+                          <Icon name="close" />
+                        </button>
+                        <button
+                          aria-label="Use a saved QR photo"
+                          onClick={() => {
+                            beginScan();
+                            photoInput.current?.click();
+                          }}
+                        >
+                          <ScanPicture photo />
+                        </button>
+                      </div>
+                    </dialog>
                   )}
                   <div ref={scanner} className="match">
                     {(validation || signal === 'reported') && (
@@ -1343,12 +1420,19 @@ function PatientSession({ initial }: { initial?: string }) {
                       </div>
                     )}
                     {rejected && (
-                      <div className="blocked" role="img" aria-label="Package rejected">
+                      <div className="blocked">
                         <Icon name="hand" />
-                        <span className="reject-tag">
+                        <span className="reject-tag" role="img" aria-label="Package rejected">
                           <Icon name="scan" />
                           <Icon name="close" />
                         </span>
+                        <button
+                          disabled={busy}
+                          aria-label="Retry package scan"
+                          onClick={() => void scan()}
+                        >
+                          <Icon name="refresh" />
+                        </button>
                       </div>
                     )}
                     <button
@@ -1408,8 +1492,24 @@ function PatientSession({ initial }: { initial?: string }) {
                           disabled={busy}
                           onClick={() => void perform(report)}
                         >
-                          <Icon name="hand" />
-                          <Icon name="check" />
+                          <svg
+                            className="report-person"
+                            viewBox="0 0 84 56"
+                            aria-hidden="true"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <circle cx="23" cy="15" r="10" fill="#ffcf85" />
+                            <path d="M5 50v-8q0-14 18-14t18 14v8Z" fill="#468189" />
+                            <path
+                              d="M45 5h30q5 0 5 5v22q0 5-5 5H54l-10 9v-9q-5 0-5-5V10q0-5 6-5Z"
+                              fill="#fffaf0"
+                            />
+                            <path d="m50 21 6 6 13-14" stroke="#17606b" strokeWidth="5" />
+                          </svg>
                         </button>
                       </div>
                     )}

@@ -148,11 +148,10 @@ try{
   assert.equal(await tagField.inputValue(),'');
   assert.equal(p.url(),safeLocation);
   await check('unsafe QR payload');
+  const rejected=p.waitForResponse(r=>r.url().endsWith('/packages/validate'));
   await photo.setInputFiles(join(fixtures,'qr-unenrolled.png'));
   await p.waitForFunction(()=>document.querySelector('[aria-label="Package tag manual entry"]')?.value==='X'.repeat(43));
   assert.deepEqual(unexpectedUpload,[]);
-  const rejected=p.waitForResponse(r=>r.url().endsWith('/packages/validate'));
-  await button('Validate package association').click();
   assert.equal((await rejected).status(),409);
   await p.getByRole('status',{name:'Unable to complete, retry or request help'}).waitFor();
   assert.equal(await p.getByRole('button',{name:/Record patient self-report/}).count(),0);
@@ -162,6 +161,7 @@ try{
   await p.waitForFunction(expected=>document.querySelector('[aria-label="Package tag manual entry"]')?.value===expected,tag);
   assert.deepEqual(unexpectedUpload,[]);
   await check('photo QR');
+  await button('Start a new package scan').click();
   // Supply a fixture stream only in the software test, not in the app.
   const imageBytes=await readFile(join(fixtures,'qr-package.png'));
   await p.evaluate(async data=>{
@@ -173,7 +173,7 @@ try{
     const ctx=canvas.getContext('2d');
     if(!ctx)throw Error('Cannot create fixture stream');
     ctx.imageSmoothingEnabled=false;
-    const draw=()=>ctx.drawImage(image,0,0,400,400);
+    const draw=()=>window.releaseFrame&&ctx.drawImage(image,0,0,400,400);
     draw();
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
       const stream=canvas.captureStream(10);
@@ -183,10 +183,12 @@ try{
     }});
   },imageBytes.toString('base64'));
   await button('Scan package QR').click();
+  await p.locator('dialog.viewfinder[open]').waitFor();
+  await check('scanner');
+  await p.evaluate(()=>{window.releaseFrame=true;});
   await p.waitForFunction(expected=>document.querySelector('[aria-label="Package tag manual entry"]')?.value===expected,tag);
   await check('local frame decoder');
 
-  await button('Validate package association').click();
   if(appearance){
     const compare=button('Compare photo with the reviewed fictional reference');
     await compare.waitFor();

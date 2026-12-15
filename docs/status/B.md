@@ -69,3 +69,9 @@ Branch `feature/experience-final` from `a13b4da`. Implementation commits `63b036
 ### Guided practice
 First open starts package practice for the selected medicine once per approved version in this browser. An opaque version marker is stored locally, with in-memory fallback. This is a display preference only. A new browser may show the guide again. Use the back arrow to leave, or the single replay button to start the selected packet again. Successful backend checks advance package → quantity → time. No attempts are submitted by the animation. Server limits apply across replays. The optional alternate quantity check is under plan tools after eligible success.
 Verified Chromium first open, exit and reload, replay, server-directed retry, progression, completion, second medicine, and existing scan/report regression. Fictional fixtures only.
+
+### 15 December — Patient scanner
+
+- Full-screen camera guide, photo fallback, automatic package check after explicit schedule selection, and a retry button on rejection.
+- A matching package still requires any configured appearance check and a separate self-report tap. Scanning alone records no ingestion.
+- Tested with fictional QR images and a simulated camera in Chromium. Physical phone focus, permissions and vibration still need device testing.
