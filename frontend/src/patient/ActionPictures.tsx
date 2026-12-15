@@ -1,4 +1,4 @@
-import { Badge } from './Pictures';
+import { Badge, DoseUnit, type Medicine } from './Pictures';
 // Patient controls use a single illustration of each action, never a written label.
 function Hand() {
   return (
@@ -10,10 +10,12 @@ function Hand() {
   );
 }
 export function PracticePicture({
+  form,
   kind,
   symbol,
   time,
 }: {
+  form: Medicine['form'];
   kind: 'package' | 'quantity' | 'time';
   symbol: string;
   time?: string;
@@ -63,8 +65,9 @@ export function PracticePicture({
           <path fill="#fffdf4" d="M10 43h56l-6 14H16Z" />
           <path fill="#9dbebb" d="M16 51h44l-2 6H18Z" stroke="none" />
           <g className="drop-unit">
-            <circle cx="32" cy="21" r="14" fill="#ffcf63" />
-            <path d="M23 30l18-18" />
+            <svg x="12" y="1" width="40" height="40" viewBox="0 0 48 48" stroke="none">
+              <DoseUnit form={form} />
+            </svg>
           </g>
         </g>
       )}

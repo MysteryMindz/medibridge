@@ -141,3 +141,22 @@ def test_approved_capsule_form_is_distinct_from_package_symbol(client):
     item = call(client,'GET','/patient/plan','patient').json()['data']['items'][0]
     assert (item['form'],item['symbol']) == ('capsule','square')
     assert 'medicine' not in item and 'evidence' not in item
+
+
+def test_reminder_requires_current_unreported_plan_minute(client):
+    plan, _, body = prepared(client)
+    path = '/patient/reminder?version_id=' + plan['version_id']
+    day, hour = body['occurrence_id'].split('T')
+    from zoneinfo import ZoneInfo
+    due = datetime.fromisoformat(day+'T'+hour).replace(tzinfo=ZoneInfo('Asia/Kolkata')).astimezone(timezone.utc)
+    original = client.app.state.clock
+    client.app.state.clock = lambda: due - timedelta(minutes=1)
+    assert call(client,'GET',path,'patient').json()['data']['slot'] is None
+    client.app.state.clock = lambda: due
+    assert call(client,'GET',path,'patient').json()['data']['slot'] == body['occurrence_id']
+    assert call(client,'GET',path,'caregiver').status_code == 403
+    assert call(client,'GET',path+'stale','patient').status_code == 409
+    client.app.state.clock = original
+    assert call(client,'POST','/reports','patient',body,'reminder-test').is_success
+    client.app.state.clock = lambda: due
+    assert call(client,'GET',path,'patient').json()['data']['slot'] is None

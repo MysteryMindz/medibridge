@@ -75,6 +75,7 @@ try {
     assert.doesNotMatch(await patient.locator('main').innerText(),/[\p{L}\p{N}]/u);
     assert(await patient.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
+  await button('English').click();
   await button('Choose circle').waitFor();
   await button('Return to approved plan').click();
   assert.equal(patient.url(),origin+'/patient');
@@ -83,11 +84,35 @@ try {
   for(const [before,after] of [['English','Tamil'],['Tamil','English']]){
     await button('Choose audio language: '+before).click();
     await button(after).waitFor();
-    await wordless();
+    const menu = patient.getByRole('navigation', {name:'Audio languages'});
+    const names = ['English', 'தமிழ்', 'हिन्दी', 'తెలుగు', 'മലയാളം'];
+    assert.deepEqual(await menu.getByRole('button').allInnerTexts(), names);
+    assert.equal((await patient.locator('main').innerText()).replace(/\s/g, ''), names.join(''));
+    assert(await patient.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await button(after).click();
     await button('Choose audio language: '+after).waitFor();
     await wordless();
   }
+  // Exercise the foreground bell with a simulated scheduled minute and server reply.
+  const slot=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(new Date())+'T08:00';
+  await patient.clock.setFixedTime(new Date(slot+':00+05:30'));
+  const endpoint='**/api/v1/patient/reminder?*';
+  let reminders=0;
+  await patient.route(endpoint,route=>{
+    reminders++;
+    return route.fulfill({json:{data:{slot}}});
+  });
+  const bell=button('Schedule reminders while open');
+  assert.equal(await bell.getAttribute('aria-pressed'),'false');
+  await bell.click();
+  await button('Dismiss plan reminder').waitFor();
+  await wordless();
+  await button('Dismiss plan reminder').click();
+  await bell.click();
+  assert.equal(await bell.getAttribute('aria-pressed'),'false');
+  assert.equal(reminders,1);
+  await patient.unroute(endpoint);
+  await patient.clock.setFixedTime(new Date());
   const replay=await context.newPage();
   const denied=replay.waitForResponse(r=>r.url().endsWith('/patient/redeem'));
   await replay.goto(link);
@@ -98,6 +123,7 @@ try {
   for(const [shape,count,other] of [['circle',1,'square'],['square',2,'circle']]){
     await button('Package '+shape).click();
     await button('Practise again').click();
+    await button('Tamil').click();
     await button('Choose '+shape).click();
     await button('Check answer').click();
     for(let i=0;i<count;i++)await button('Add one object').click();
@@ -204,6 +230,7 @@ try {
     await staff.getByRole('button',{name:'Sign out'}).click();
     await staff.getByLabel('Pharmacist email').waitFor();
   }
+  await context.unrouteAll({behavior:'wait'});
   assert.deepEqual(errors,[]);
   console.log('PASS: decoded invite, wordless login, replay rejection, two quantity checks, swapped tags rejected, two caregiver reports.');
 } finally {await browser.close()}

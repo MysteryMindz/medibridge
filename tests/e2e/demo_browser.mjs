@@ -37,6 +37,7 @@ try{
   await p.getByLabel('Patient credential',{exact:true}).fill('patient');
   await check('login');
   await button('Open plan').click();
+  await button('English').click();
   await button('Choose circle').waitFor();await check('automatic package practice');
   await button('Return to approved plan').click();
   await p.reload();
@@ -99,6 +100,7 @@ try{
   await button('Enable personal practice cues').click();
   await button('End session').waitFor({state:'hidden'});
   await button('Practise again').click();
+    await button('Tamil').click();
   await button('Choose circle').click();await button('Check answer').click();
   await button('Add one object').click();await button('Add one object').click();
   await button('Check answer').click();

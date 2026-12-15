@@ -24,7 +24,8 @@ def fictional_draft(now):
     day = now.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat()
     draft = json.loads((ROOT / "contracts/fixtures/complete-draft.json").read_text())
     circle = draft["items"][0]
-    circle.update(start_date=day, end_date=day, times=["08:00"], quantity=1)
+    circle.update(start_date=day, end_date=day, times=["08:00"], quantity=1,
+                  form="capsule", unit="capsule")
     draft["items"].append({
         **circle, "item_id": "item-square", "symbol": "square",
         "quantity": 2, "times": ["20:00"], "medicine": "Fictional medicine B",
