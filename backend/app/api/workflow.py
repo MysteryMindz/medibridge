@@ -22,10 +22,13 @@ def pack(value):
 def identity(request: Request, authorization: str = Header(default='')):
     token = authorization.removeprefix('Bearer ')
     sessions = request.app.state.sessions
-    if not authorization.startswith('Bearer ') or token not in sessions:
+    if not authorization.startswith('Bearer ') or not token:
         raise Failure('AUTH_REQUIRED', 401)
-    request.state.identity = sessions[token]
-    return sessions[token]
+    who = sessions.get(token)
+    if who is None:
+        who = request.app.state.handoffs.authenticate(request, token)
+    request.state.identity = who
+    return who
 
 
 def require(who, *roles):
@@ -51,6 +54,8 @@ def current(db, who, version=None):
     row = db.execute('SELECT version FROM active WHERE patient=?', (who['patient_id'],)).fetchone()
     if not row:
         raise Failure('REVIEW_REQUIRED')
+    if who.get('granted_version', row['version']) != row['version']:
+        raise Failure('AUTH_REQUIRED', 401)
     if version is not None and row['version'] != version:
         raise Failure('VERSION_CONFLICT')
     return json.loads(db.execute('SELECT data FROM plans WHERE id=?', (row['version'],)).fetchone()['data'])

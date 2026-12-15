@@ -1,0 +1,74 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from test_workflow import SESSIONS, approve, call, draft
+
+
+@pytest.fixture
+def demo(tmp_path):
+    clock = [datetime(2026, 12, 15, tzinfo=timezone.utc)]
+    with TestClient(create_app(tmp_path / "test.db", SESSIONS, lambda: clock[0])) as client:
+        yield client, clock
+
+
+def issue(client, version, role="reviewer"):
+    return call(client, "POST", "/reviewer/invites", role, {"version_id": version})
+
+
+def redeem(client, token):
+    return client.post("/api/v1/patient/redeem", json={"token": token})
+
+
+def test_one_time_atomic_patient_only_and_no_token_in_audit(demo):
+    client, _ = demo
+    assert issue(client, "absent").json()["code"] == "REVIEW_REQUIRED"
+    version = approve(client, draft(client)).json()["data"]["version_id"]
+    for role in ("patient", "caregiver"):
+        assert issue(client, version, role).status_code == 403
+    assert issue(client, "stale").json()["code"] == "VERSION_CONFLICT"
+    invite = issue(client, version)
+    assert invite.headers["cache-control"] == "no-store"
+    token = invite.json()["data"]["token"]
+    assert call(client, "GET", "/patient/plan", token).status_code == 401
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: redeem(client, token), range(2)))
+    assert sorted(r.status_code for r in results) == [200, 401]
+    credential = next(r.json()["data"]["credential"] for r in results if r.is_success)
+    assert call(client, "GET", "/patient/plan", credential).json()["data"]["version_id"] == version
+    assert call(client, "GET", "/reviewer/plan", credential).status_code == 403
+    assert call(client, "GET", "/caregiver/summary", credential).status_code == 403
+    assert redeem(client, credential).status_code == 401
+    timeline = call(client, "GET", "/reviewer/timeline").text
+    assert "PATIENT_INVITE_REDEEMED" in timeline
+    assert token not in timeline and credential not in timeline
+    assert token not in SESSIONS and credential not in SESSIONS
+
+
+def test_replacement_and_expiry(demo):
+    client, clock = demo
+    version = approve(client, draft(client)).json()["data"]["version_id"]
+    first = issue(client, version).json()["data"]["token"]
+    second = issue(client, version).json()["data"]["token"]
+    assert redeem(client, first).status_code == 401
+    credential = redeem(client, second).json()["data"]["credential"]
+    third = issue(client, version).json()["data"]["token"]
+    clock[0] += timedelta(minutes=3)
+    assert redeem(client, third).status_code == 401
+    assert call(client, "GET", "/session", credential).status_code == 200
+    clock[0] += timedelta(minutes=27)
+    assert call(client, "GET", "/session", credential).status_code == 401
+
+
+def test_version_change_invalidates_invites_and_sessions(demo):
+    client, _ = demo
+    version = approve(client, draft(client)).json()["data"]["version_id"]
+    token = issue(client, version).json()["data"]["token"]
+    credential = redeem(client, token).json()["data"]["credential"]
+    pending = issue(client, version).json()["data"]["token"]
+    assert approve(client, draft(client), version).is_success
+    assert redeem(client, pending).status_code == 401
+    assert call(client, "GET", "/patient/plan", credential).status_code == 401

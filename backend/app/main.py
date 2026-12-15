@@ -3,6 +3,7 @@ from fastapi import FastAPI, Request
 from .core.models import Envelope
 from .core.database import Database
 from .api.workflow import router, Failure, event
+from .api.onboarding import Handoffs, router as onboarding_router
 from .api.caregiver_intelligence import router as caregiver_intelligence_router
 from .api.appearance import router as appearance_router
 from .api.review import router as review_router
@@ -22,6 +23,7 @@ def create_app(database_path=None, sessions=None, clock=None, extractor=None, se
     root = Path(__file__).resolve().parents[2]
     data_dir = Path(os.environ.get("MEDIBRIDGE_DATA_DIR",str(root/".local")))
     app.state.database = Database(database_path or data_dir/"medibridge.db")
+    app.state.handoffs = Handoffs()
     app.state.extractor = extractor
     app.state.selector = selector
     app.state.provider_status = provider_status or {
@@ -63,6 +65,7 @@ def create_app(database_path=None, sessions=None, clock=None, extractor=None, se
     app.include_router(appearance_router)
     app.include_router(review_router)
     app.include_router(teachback_router)
+    app.include_router(onboarding_router)
     app.include_router(router)
     frontend = root/"frontend"/"dist"
     if (frontend/"index.html").exists():
