@@ -757,7 +757,7 @@ function PatientSession({ initial }: { initial?: string }) {
             <summary aria-label="Plan tools">
               <Icon name="settings" />
             </summary>
-            <div
+            <div className="plan-tool-grid"
               onClick={(e) => {
                 const tools = e.currentTarget.closest('details');
                 if (tools) tools.open = false;
@@ -775,7 +775,7 @@ function PatientSession({ initial }: { initial?: string }) {
                         setDismissedKeys([]);
                       }}
                     >
-                      <Icon name="bell" />
+                      <Icon name="tap" /><Icon name="bell" />
                     </button>
                     {cueEnabled && (
                       <button
@@ -810,7 +810,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       disabled={busy}
                       onClick={() => setManual((m) => !m)}
                     >
-                      <Icon name="keyboard" />
+                      <Icon name="scan" /><Icon name="keyboard" />
                     </button>
                   )}
                 </>
@@ -821,7 +821,7 @@ function PatientSession({ initial }: { initial?: string }) {
                   aria-label="Print approved visual plan"
                   onClick={() => void perform(printPlan)}
                 >
-                  <Icon name="print" />
+                  <Icon name="pack" /><Icon name="print" />
                 </button>
               )}
               <button
@@ -829,7 +829,7 @@ function PatientSession({ initial }: { initial?: string }) {
                 disabled={busy}
                 onClick={() => void perform(() => load(), true)}
               >
-                <Icon name="refresh" />
+                <Icon name="pack" /><Icon name="refresh" />
               </button>
               <button
                 aria-label="End session"

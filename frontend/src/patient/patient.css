@@ -1379,3 +1379,8 @@ dialog.viewfinder[open] {
 
 .patient nav[aria-label="Audio languages"] {display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .patient nav[aria-label="Audio languages"] button {width:auto;max-width:100%;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font:600 16px/1.5 system-ui,sans-serif}
+
+.patient details[open] .plan-tool-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(248px,calc(100vw - 32px));gap:8px;padding:12px}
+.patient .plan-tool-grid .patient-actions {grid-column:1/-1;display:flex;border-bottom:1px solid #9dbebb;padding-bottom:8px}
+.patient .plan-tool-grid button {display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px}
+.patient .plan-tool-grid button[aria-label="End session"] {grid-column:1/-1;border-top:1px solid #d9c5b0;background:#fff2e8;color:#943d27}
