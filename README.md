@@ -9,9 +9,20 @@
 <p align="center">
   <a href="https://medibridge-cpal.onrender.com/"><b>Open MediBridge ↗</b></a> &nbsp; · &nbsp;
   <a href="docs/demo/MediBridge-Demo.mp4"><b>▶ Watch the 3-minute demo</b></a> &nbsp; · &nbsp;
+  <a href="#judge-access"><b>Judge access</b></a> &nbsp; · &nbsp;
   <a href="#run-the-demo">Run locally</a> &nbsp; · &nbsp;
   <a href="docs/CONTRACTS.md">API contracts</a>
 </p>
+
+## Judge access
+
+**No credential?** [Watch the full walkthrough](docs/demo/MediBridge-Demo.mp4) or [run your own two-package demo](#run-the-demo). The local setup generates private credentials for all three roles without any provider keys.
+
+**Hosted judging** requires one reviewer credential from the team’s private handoff. Use fictional examples only.
+
+1. **[Pharmacist](https://medibridge-cpal.onrender.com/reviewer)** — Paste the private code into **Reviewer credential** and select **Connect workspace**. Use an existing approved plan for the audio demo. Approving a replacement creates a new version without the previous recordings.
+2. **Patient** — Under **Open the patient plan**, select **Create patient access QR**. Scan it with the phone camera within three minutes. Each code works once. A patient needs no password.
+3. **Caregiver** — Select **Create caregiver QR** with permission and scan it in a separate browser for a read-only view. Keep the reviewer code on the pharmacist’s device.
 
 ## Can you show me how you’ll take it?
 
