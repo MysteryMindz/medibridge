@@ -849,7 +849,7 @@ function PatientSession({ initial }: { initial?: string }) {
                   setIndex(n);
                 }}
               >
-                <Badge symbol={i.symbol} />
+                <MedicinePack symbol={i.symbol} />
                 {index === n && <Icon name="check" />}
               </button>
             ))}
