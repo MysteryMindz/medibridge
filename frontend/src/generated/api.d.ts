@@ -429,6 +429,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviewer/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue */
+        post: operations["issue_api_v1_reviewer_invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redeem */
+        post: operations["redeem_api_v1_patient_redeem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drafts": {
         parameters: {
             query?: never;
@@ -730,6 +764,21 @@ export interface components {
              */
             reason: "comprehension" | "audio" | "scanner" | "plan_changed" | "other";
         };
+        /** InviteRequest */
+        InviteRequest: {
+            /** Version Id */
+            version_id: string;
+        };
+        /** InviteView */
+        InviteView: {
+            /** Token */
+            token: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /** Item */
         Item: {
             /** Item Id */
@@ -761,6 +810,11 @@ export interface components {
              * @default
              */
             evidence: string;
+        };
+        /** PatientAccess */
+        PatientAccess: {
+            /** Credential */
+            credential: string;
         };
         /** PatientItem */
         PatientItem: {
@@ -815,6 +869,11 @@ export interface components {
             /** Content Hash */
             content_hash: string;
         };
+        /** RedeemRequest */
+        RedeemRequest: {
+            /** Token */
+            token: string;
+        };
         /** Reply[AttemptView] */
         Reply_AttemptView_: {
             /** Request Id */
@@ -832,6 +891,18 @@ export interface components {
             /** Request Id */
             request_id: string;
             data: components["schemas"]["DraftView"];
+        };
+        /** Reply[InviteView] */
+        Reply_InviteView_: {
+            /** Request Id */
+            request_id: string;
+            data: components["schemas"]["InviteView"];
+        };
+        /** Reply[PatientAccess] */
+        Reply_PatientAccess_: {
+            /** Request Id */
+            request_id: string;
+            data: components["schemas"]["PatientAccess"];
         };
         /** Reply[PatientPlanView] */
         Reply_PatientPlanView_: {
@@ -1857,6 +1928,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_api_v1_reviewer_invites_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply_InviteView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeem_api_v1_patient_redeem_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply_PatientAccess_"];
                 };
             };
             /** @description Validation Error */

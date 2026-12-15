@@ -90,3 +90,9 @@ button:enabled{cursor:pointer}
  @keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
  @keyframes sound{50%{transform:scaleY(.4)}}
 }
+
+.patient-invite{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;margin:18px 0;padding:20px;border:1px solid var(--line);border-radius:16px;background:#eef7f1}
+.patient-invite>div{flex:1 1 310px;min-width:0}
+.patient-invite button{margin:0 8px 6px 0}
+.patient-invite img{max-width:100%;height:auto;image-rendering:pixelated}
+@media print{.patient-invite{display:none!important}}

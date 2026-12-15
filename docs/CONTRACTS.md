@@ -74,3 +74,7 @@ T01 fixtures must cover complete draft, unresolved quantity, valid plan, wrong t
 Laptop additive contract update: TaskView and AttemptView expose interaction_mode (construct or select_objects, default construct). Selection format does not alter the approved quantity or attempt budget. GET /reviewer/plans/{version_id}/evidence is reviewer-only, active-version scoped and read-only; returns existing source/review/variant/attempt records. No new authority is granted to clients.
 
 TaskView and AttemptView add nullable recall_delay_seconds. The server measures this at issuance. Pending tasks keep their original mode. Existing three-attempt budget still applies. Use challenge_available for delayed practice availability.
+
+## Patient handoff, December 15
+
+POST /api/v1/reviewer/invites requires reviewer authorization and the active version_id. The data envelope returns token and expires_at. Only the latest unused invitation for the patient remains valid, for three minutes. Render the same-origin /patient#invite=TOKEN in a private QR. Clear the fragment immediately and POST the token in the JSON body to /api/v1/patient/redeem. The returned credential authorizes the patient role for 30 minutes on that version only. Keep it in memory. Reissue after expiration, reload or plan replacement. Never use an access QR as a package label. Grants are process-local digests and require one server process. Restart clears them. Use HTTPS outside loopback.

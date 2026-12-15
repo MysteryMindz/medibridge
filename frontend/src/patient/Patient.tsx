@@ -18,6 +18,21 @@ export function Clock({time}:{time:string}) {const [h,m]=time.split(':').map(Num
 function Pills({count}:{count:number}){return <span className="pills" aria-label={`${count} objects`}>{Array.from({length:count},(_,i)=><span key={i} aria-hidden="true">●</span>)}</span>}
 function today(timezone:string){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(t=>parts.find(p=>p.type===t)?.value).join('-')}
 export function Patient(){
+ const [joining,setJoining]=useState(()=>location.hash.startsWith('#invite='));
+ useEffect(()=>{
+   if(!location.hash.startsWith('#invite='))return;
+   const invite=new URLSearchParams(location.hash.slice(1)).get('invite');
+   history.replaceState(null,'',location.pathname);
+   void perform(async()=>{
+     const response=await fetch('/api/v1/patient/redeem',{
+       method:'POST',headers:{'Content-Type':'application/json'},
+       body:JSON.stringify({token:invite}),cache:'no-store',redirect:'error'
+     });
+     if(!response.ok)throw Error('INVALID_INVITE');
+     const {data}=await response.json();
+     await load(data.credential);
+   },true).finally(()=>setJoining(false));
+ },[]);
  const [credential,setCredential]=useState(''),[token,setToken]=useState(''),[plan,setPlan]=useState<Plan|null>(null),[index,setIndex]=useState(0),[busy,setBusy]=useState(false),[signal,setSignal]=useState<'none'|'error'|'help'|'passed'|'reported'>('none');
  const [task,setTask]=useState<Task|null>(null),[quantity,setQuantity]=useState(0),[choices,setChoices]=useState<string[]>([]),[retry,setRetry]=useState<Dimension|null>(null),[tag,setTag]=useState(''),[occurrence,setOccurrence]=useState(''),[validation,setValidation]=useState<string|null>(null),[key,setKey]=useState(''),[changed,setChanged]=useState<Record<string,string[]>>({}),[camera,setCamera]=useState(false);
  const cameraDeadline=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -54,8 +69,8 @@ export function Patient(){
    if(locked.current&&!allowRecovery)return;
    setBusy(true);
    try{await fn()}catch(e){
-     if(e instanceof Error&&/VERSION_CONFLICT|PLAN_REVOKED|NO_ACTIVE_PLAN|REVIEW_REQUIRED|UNAUTHORIZED|FORBIDDEN/.test(e.message)){
-       reference.current.clear();reset();setPlan(null);
+     if(e instanceof Error&&/VERSION_CONFLICT|PLAN_REVOKED|NO_ACTIVE_PLAN|REVIEW_REQUIRED|AUTH_REQUIRED|UNAUTHORIZED|FORBIDDEN/.test(e.message)){
+       reference.current.clear();reset();setPlan(null);setToken("");setCredential("");
      } else if(e instanceof TypeError&&token&&(allowRecovery||!navigator.onLine))goReference();
      setSignal(e instanceof Error&&/HELP_REQUIRED/.test(e.message)?'help':'error');
    }finally{setBusy(false)}
@@ -66,12 +81,12 @@ export function Patient(){
    const session=await api<{role:string}>('/session',auth);
    if(session.role!=='patient')throw Error('FORBIDDEN');
    const p=await api<Plan>('/patient/plan?language='+lang,auth);
-   const diff=await api<{changes:{item_id:string;dimensions:string[]}[]}>('/plans/'+p.version_id+'/changes',auth);
+   const diff=await api<{predecessor_id:string|null;changes:{item_id:string;dimensions:string[]}[]}>('/plans/'+p.version_id+'/changes',auth);
    if(epoch!==connectionEpoch.current||!navigator.onLine)return;
    if(plan?.version_id!==p.version_id){setObservations([]);setDismissedKeys([]);setCheckedDimensions([]);}
    reference.current.update(p.version_id);
    reset();locked.current=false;setReferenceOnly(false);setExpired(false);setLanguage(lang);setLanguageMenu(false);setToken(auth);setPlan(p);setIndex(0);
-   setChanged(Object.fromEntries(diff.changes.map(c=>[c.item_id,c.dimensions])));
+   setChanged(diff.predecessor_id?Object.fromEntries(diff.changes.map(c=>[c.item_id,c.dimensions])):{});
  }
  async function play(asset:string){
    stopAudio();const g=generation.current;const r=await fetch('/api/v1/assets/'+encodeURIComponent(asset),{headers:{Authorization:'Bearer '+token}});
@@ -131,7 +146,7 @@ export function Patient(){
  <span className="large-icon" aria-hidden="true">⚠ ◷</span>
  {!expired&&<div aria-label="Previously approved package symbols">{plan.items.map(i=><span className="package-shape" key={i.item_id} aria-label={`Saved package ${i.symbol}`}>{shapes[i.symbol]??'◇'}</span>)}</div>}
  <button aria-label="Reconnect and check current plan" disabled={busy} onClick={()=>void perform(()=>load(),true)}>↻</button>
- </section>:!plan?<section className="patient-card"><svg className="key-icon" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#ffe6ae"/><g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round"><circle cx="61" cy="38" r="16"/><path d="M50 50 27 73m4-4 7 7m2-16 6 6"/></g></svg><input aria-label="Patient credential" disabled={busy} type="password" autoComplete="off" value={credential} onChange={e=>setCredential(e.target.value)}/><button aria-label="Open plan" disabled={busy||!credential} onClick={()=>void perform(()=>load(credential),true)}>→</button></section>:<>
+ </section>:joining?<section className="patient-card" role="status" aria-label="Opening plan">◌</section>:!plan?<section className="patient-card"><svg className="key-icon" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#ffe6ae"/><g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round"><circle cx="61" cy="38" r="16"/><path d="M50 50 27 73m4-4 7 7m2-16 6 6"/></g></svg><input aria-label="Patient credential" disabled={busy} type="password" autoComplete="off" value={credential} onChange={e=>setCredential(e.target.value)}/><button aria-label="Open plan" disabled={busy||!credential} onClick={()=>void perform(()=>load(credential),true)}>→</button></section>:<>
  <nav aria-label="Choose package">{plan.items.map((i,n)=><button disabled={busy} aria-label={`Package ${i.symbol}`} aria-pressed={index===n} key={i.item_id} onClick={()=>{reset();setIndex(n)}}>{shapes[i.symbol]??'◇'}{Boolean(changed[i.item_id]?.length)&&<span aria-label="Plan changed">↻</span>}</button>)}</nav>
  <div className="patient-actions">
  <button aria-label={`Choose audio language: ${languages[language].label}`} aria-expanded={languageMenu} disabled={busy} onClick={()=>{setLanguageMenu(v=>!v);announceLanguage(language)}}>🌐 {languages[language].icon}</button>

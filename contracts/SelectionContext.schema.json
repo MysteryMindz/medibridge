@@ -37,6 +37,25 @@
       },
       "title": "Allowed Variant Ids",
       "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "clip_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Clip Hashes",
+      "type": "object"
     }
   },
   "required": [

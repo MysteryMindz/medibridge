@@ -37,3 +37,4 @@ December 14 provider update supersedes earlier setup notes. T08 live extraction 
 
 December 14 follow-up supersedes the earlier T08 failure. One live fictional Gemini extraction succeeded in the reviewer browser and remained unpublished. T14 still requires verified sponsor/free coverage and independent labels. See docs/status/A.md.
 December 15 T14 training export inspected. Offline evaluation and opt-in reviewed cache implemented. Keep rules active until evidence and human checks in docs/LOCAL_SELECTOR.md are complete.
+December 15 T11 and T18. One-time patient onboarding and two-item rehearsal tested. T09, T19 and release gates still require human and phone evidence. See docs/DEMO_WALKTHROUGH.md.
