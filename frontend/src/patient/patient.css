@@ -1368,3 +1368,11 @@ dialog.viewfinder[open] {
   color: white;
   border: 0;
 }
+
+.patient .patient-entry form {display:grid;gap:22px;width:min(100%,340px);margin:auto;padding:16px}
+.patient .entry-guide {display:flex;justify-content:center;align-items:center;gap:18px;background:#f4e9cd;border-radius:24px;padding:24px 12px}
+.patient .entry-guide .key-icon,.patient .entry-guide .pouch {width:64px;height:80px;margin:0}
+.patient .entry-field {display:flex;align-items:center;gap:12px;background:#fffaf1;border:2px solid #468189;border-radius:14px;padding:8px 12px}
+.patient .entry-field input {min-width:0;width:100%;margin:0;border:0;background:transparent}
+.patient .entry-field:focus-within {outline:3px solid #468189}
+.patient .patient-entry button[type=submit] {display:flex;justify-content:center;gap:12px;background:#031926;color:#fffaf1;width:100%;min-height:56px}

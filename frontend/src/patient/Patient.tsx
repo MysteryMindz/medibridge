@@ -883,16 +883,17 @@ function PatientSession({ initial }: { initial?: string }) {
           {feedback}
         </section>
       ) : !plan ? (
-        <section className="patient-card">
+        <section className="patient-card patient-entry">
           {!joining && (
-            <>
+            <form onSubmit={event => {event.preventDefault(); if (credential && !busy) void perform(() => load(credential), true);}}>
+<div className="entry-guide" aria-hidden="true">
               <svg className="key-icon" viewBox="0 0 100 100" aria-hidden="true">
                 <circle cx="50" cy="50" r="50" fill="#ffe6ae" />
                 <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round">
                   <circle cx="61" cy="38" r="16" />
                   <path d="M50 50 27 73m4-4 7 7m2-16 6 6" />
                 </g>
-              </svg>
+              </svg><Icon name="next"/><MedicinePack symbol="circle"/></div><label className="entry-field"><Icon name="keyboard"/>
               <input
                 aria-label="Patient credential"
                 disabled={busy}
@@ -901,14 +902,14 @@ function PatientSession({ initial }: { initial?: string }) {
                 value={credential}
                 onChange={(e) => setCredential(e.target.value)}
               />
-              <button
+              </label><button
                 aria-label="Open plan"
                 disabled={busy || !credential}
-                onClick={() => void perform(() => load(credential), true)}
+                type="submit"
               >
-                <Icon name="next" />
+                <Icon name="next" /><Icon name="pack" />
               </button>
-            </>
+            </form>
           )}
           {feedback}
         </section>
