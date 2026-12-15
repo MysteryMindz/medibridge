@@ -26,12 +26,12 @@
 }
 
 :root:has(.landing) {
-  --ink: #25274f;
-  --action: #35376f;
-  --muted: #54516a;
-  --line: #d6c7b9;
-  --paper: #f8efe3;
-  --clay: #a5412b;
+  --ink: #031926;
+  --action: #031926;
+  --muted: #031926;
+  --line: #9dbebb;
+  --paper: #f4e9cd;
+  --clay: #468189;
   background-color: var(--paper);
 }
 .landing {
@@ -279,7 +279,7 @@ button:enabled {
   cursor: pointer;
 }
 @media (hover: hover) {
-  .landing .enter:hover { background: #24264c; }
+  .landing .enter:hover { background: #468189; }
  
   .caregiver button:enabled:hover {
     background: #073e39;
@@ -486,7 +486,7 @@ body:has(.preview[open]) {
   overscroll-behavior: contain;
 }
 .preview::backdrop {
-  background: #19182db5;
+  background: #031926b5;
 }
 .preview-content {
   padding: clamp(16px, 4vw, 32px);
@@ -506,7 +506,7 @@ body:has(.preview[open]) {
 .preview .close-preview {
   display: grid;
   place-items: center;
-  background: #eedfcc;
+  background: #9dbebb;
   min-width: 48px;
   border-radius: 50%;
 }
@@ -524,7 +524,7 @@ body:has(.preview[open]) {
   align-items: center;
 }
 .sample-mark {
-  background: #f1dbc8;
+  background: #9dbebb;
   border-radius: 16px;
   min-height: 142px;
 }
@@ -551,7 +551,7 @@ body:has(.preview[open]) {
   background: white;
   min-width: 0;
   position: relative;
-  border: 2px solid #d6c7b9;
+  border: 2px solid #9dbebb;
   border-radius: 16px;
   padding: 10px 4px;
 }
@@ -559,8 +559,8 @@ body:has(.preview[open]) {
   width: min(100%, 90px);
 }
 .sample-options button[aria-pressed='true'] {
-  border-color: #a26b11;
-  background: #fff1cb;
+  border-color: #031926;
+  background: #f4e9cd;
 }
 .sample-options button > .mb-icon {
   position: absolute;
@@ -569,11 +569,11 @@ body:has(.preview[open]) {
   border-radius: 50%;
   width: 32px;
   height: 32px;
-  background: #ffce65;
+  background: #77aca2;
   padding: 5px;
 }
 .match-ok .sample-options button[aria-pressed='true'] {
-  background: #f1dbc8;
+  background: #9dbebb;
   border-color: var(--action);
 }
 .match-ok .sample-options button > .mb-icon {
@@ -591,7 +591,7 @@ body:has(.preview[open]) {
 @media (hover: hover) and (pointer: fine) {
   .try-preview:hover,
   .sample-options button:not([aria-disabled='true']):hover {
-    background: #efdecc;
+    background: #9dbebb;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -641,7 +641,7 @@ body:has(.preview[open]) {
 .landing .enter,.landing .try-preview {font-size:15px}
 .landing .preview .mb-pack [stroke="#174a41"] {stroke:var(--ink)}
 .landing .preview .mb-badge circle {fill:var(--action)}
-.landing .preview .mb-pack [stroke="#9dbcb2"] {stroke:#a7a4b9}
+.landing .preview .mb-pack [stroke="#9dbcb2"] {stroke:#77aca2}
 @media(max-width:700px){
  .landing .entry-actions>*{font-size:13px;padding-inline:9px}
  .landing .home-link{font-size:18px}
@@ -651,3 +651,9 @@ body:has(.preview[open]) {
  .landing .entry-actions{flex-direction:column;align-items:stretch}
  .landing .entry-actions>*{justify-content:center}
 }
+
+.landing .home-link circle {fill:#f4e9cd}
+.landing .preview .mb-badge path {fill:#468189}
+.landing .preview .mb-badge rect {fill:#77aca2}
+.landing .preview .mb-pack path[fill="#ffd06b"] {fill:#9dbebb}
+.landing :focus-visible {outline-color:#031926}
