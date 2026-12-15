@@ -72,7 +72,12 @@ function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>v
   useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview);},[preview]);
   function notice(message:string,isError=false){setStatus(message);setError(isError);}
   async function run(action:()=>Promise<void>){setBusy(true);setError(false);try{await action();}catch(e){const message=e instanceof Error?e.message:'Request failed';
-    notice(message.includes('EXTRACTION_TIMEOUT')?'Extraction timed out. Your saved draft is unchanged. Enter the fields manually from the source.':message,true);}finally{setBusy(false);}}
+    if(message.startsWith('PROVIDER_UNAVAILABLE')||message.startsWith('EXTRACTION_TIMEOUT')){
+      const reason=message.startsWith('EXTRACTION_TIMEOUT')?'Extraction timed out.':
+        message.replace(/^PROVIDER_UNAVAILABLE: ?/,'').replace(/^PROVIDER_UNAVAILABLE$/,'Extraction unavailable.');
+      notice(reason+' Your saved draft is unchanged. Enter the fields manually from the source.',true);
+    }else notice(message,true);
+  }finally{setBusy(false);}}
   function change(next:Input){setInput(next);setDirty(true);setConfirmed(false);}
   function updateItem(index:number,patch:Partial<Item>){change({...input,items:input.items.map((item,i)=>i===index?{...item,...patch}:item)});}
   const [scanning,setScanning]=useState(false);

@@ -156,10 +156,32 @@ def session(request, patient, version, instant, device):
     return result(request, {"credential": credential})
 
 
-@router.post("/patient/resume", response_model=Reply[PatientAccess])
-def resume(request: Request):
+def require_same_origin(request):
     if request.headers.get("x-mb-return") != "1" or request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
         raise Failure("FORBIDDEN", 403)
+
+
+@router.post("/patient/disconnect")
+def disconnect(request: Request, response: Response):
+    """Forget only this browser. Also works when its short session expired."""
+    require_same_origin(request)
+    device = cookie_digest(request)
+    state = request.app.state
+    with state.database.transaction() as db:
+        db.execute("DELETE FROM paired_devices WHERE digest=?", (device,))
+        credentials = state.handoffs.credentials
+        bearer = request.headers.get("authorization", "")
+        for key, grant in list(credentials.items()):
+            if grant.device == device or (grant.device is None and bearer.startswith("Bearer ")
+                                          and key == digest(bearer[7:])):
+                del credentials[key]
+    response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+    return result(request, {"disconnected": True})
+
+
+@router.post("/patient/resume", response_model=Reply[PatientAccess])
+def resume(request: Request):
+    require_same_origin(request)
     with request.app.state.database.transaction() as db:
         instant = now(request)
         request.app.state.handoffs.prune(instant)

@@ -80,6 +80,14 @@ try {
   assert.equal(patient.url(),origin+'/patient');
   assert.equal(await patient.getByLabel('Plan changed').count(),0);
   await wordless();
+  for(const [before,after] of [['English','Tamil'],['Tamil','English']]){
+    await button('Choose audio language: '+before).click();
+    await button(after).waitFor();
+    await wordless();
+    await button(after).click();
+    await button('Choose audio language: '+after).waitFor();
+    await wordless();
+  }
   const replay=await context.newPage();
   const denied=replay.waitForResponse(r=>r.url().endsWith('/patient/redeem'));
   await replay.goto(link);
@@ -140,6 +148,19 @@ try {
   assert.equal((await resumed).status(),200);
   await button('Package circle').waitFor();
   await wordless();
+  await patient.getByLabel('Plan tools',{exact:true}).click();
+  await button('End session').click();
+  await scan.waitFor();
+  await patient.reload();
+  await scan.waitFor();
+  await reviewer.getByRole('button',{name:'Replace access QR'}).click();
+  await reviewer.getByAltText('Single-use patient access QR').waitFor();
+  const nextImage=await pixelsFor('Single-use patient access QR');
+  const nextLink=jsQR(new Uint8ClampedArray(nextImage.pixels),nextImage.w,nextImage.h)?.data;
+  assert(nextLink?.startsWith(origin+'/patient#invite=')&&nextLink!==link);
+  await patient.goto(origin+'/');
+  await patient.goto(nextLink);
+  await button('Package circle').waitFor();
   reviewer.once('dialog',dialog=>dialog.accept());
   const revoked=reviewer.waitForResponse(r=>r.url().endsWith('/reviewer/revoke-devices'));
   await reviewer.getByRole('button',{name:'Disconnect all patient phones'}).click();
