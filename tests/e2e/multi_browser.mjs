@@ -83,7 +83,11 @@ try {
   for(const [before,after] of [['English','Tamil'],['Tamil','English']]){
     await button('Choose audio language: '+before).click();
     await button(after).waitFor();
-    await wordless();
+    const menu = patient.getByRole('navigation', {name:'Audio languages'});
+    const names = ['English', 'தமிழ்', 'हिन्दी', 'తెలుగు', 'മലയാളം'];
+    assert.deepEqual(await menu.getByRole('button').allInnerTexts(), names);
+    assert.equal((await patient.locator('main').innerText()).replace(/\s/g, ''), names.join(''));
+    assert(await patient.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await button(after).click();
     await button('Choose audio language: '+after).waitFor();
     await wordless();
@@ -224,6 +228,7 @@ try {
     await staff.getByRole('button',{name:'Sign out'}).click();
     await staff.getByLabel('Pharmacist email').waitFor();
   }
+  await context.unrouteAll({behavior:'wait'});
   assert.deepEqual(errors,[]);
   console.log('PASS: decoded invite, wordless login, replay rejection, two quantity checks, swapped tags rejected, two caregiver reports.');
 } finally {await browser.close()}

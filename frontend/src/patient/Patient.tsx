@@ -64,14 +64,6 @@ function today(timezone: string) {
 export function Patient({ patientSession }: { patientSession?: string }) {
   return <PatientSession key={patientSession} initial={patientSession} />;
 }
-// Spoken labels identify each option. Distinct wave profiles help locate it again.
-const languageWave: Record<Language, number[]> = {
-  en: [6, 14, 24, 14, 6],
-  ta: [8, 24, 8, 24, 8],
-  hi: [24, 18, 14, 10, 6],
-  te: [6, 10, 14, 18, 24],
-  ml: [18, 8, 24, 8, 18],
-};
 
 function PatientSession({ initial }: { initial?: string }) {
   const [rejected, setRejected] = useState(false);
@@ -1177,11 +1169,7 @@ function PatientSession({ initial }: { initial?: string }) {
                           }}
                         >
                           <Icon name="voice" />
-                          <svg aria-hidden="true" width="30" height="28" viewBox="0 0 30 28">
-                            {languageWave[lang].map((h,i)=>(
-                              <rect key={i} x={1+6*i} y={(28-h)/2} width="4" height={h} rx="2" fill="currentColor"/>
-                            ))}
-                          </svg>
+                          <span lang={lang}>{languages[lang].local}</span>
                         </button>
                       ))}
                     </nav>
@@ -1193,7 +1181,7 @@ function PatientSession({ initial }: { initial?: string }) {
                       disabled={busy}
                       onClick={() => void perform(() => start('package', true))}
                     >
-                      <PracticePicture kind="package" symbol={item.symbol} />
+                      <PracticePicture form={item.form} kind="package" symbol={item.symbol} />
                       <Icon name="refresh" />
                       {Boolean(changed[item.item_id]?.length) && completed !== 'time' && (
                         <span aria-label="Plan updated" role="img" className="updated-dot" />
@@ -1230,7 +1218,7 @@ function PatientSession({ initial }: { initial?: string }) {
                 )}
                 {guiding && stage && showGuide && !advance && !retry && (
                   <div className="practice-model" aria-hidden="true">
-                    <PracticePicture kind={stage} time={item.times[0]} symbol={item.symbol} />
+                    <PracticePicture form={item.form} kind={stage} time={item.times[0]} symbol={item.symbol} />
                   </div>
                 )}
                 {(advance || retry) && (
