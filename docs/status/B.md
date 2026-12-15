@@ -79,3 +79,7 @@ Verified Chromium first open, exit and reload, replay, server-directed retry, pr
 ### Caregiver dashboard
 
 Linked counts show open requests, current unresolved or repeatedly difficult practice checks, and patient self-reports across plans. No caregiver schedule is available to infer pending doses. Closing the view clears the in-memory credential and evidence. Tested with fictional data in Chromium.
+
+### Reviewer workspace
+
+Added section links, next-step guidance, a collapsible reviewer session and dismissible notices. Approval still requires the saved draft and explicit confirmation. Fictional browser checks covered draft save, confirmation and clearing a required field after confirmation.
