@@ -99,6 +99,16 @@ export function Reviewer() {
   // API inputs are rebuilt explicitly: response-only metadata must never be sent back.
   function cleanInput():Input{return {patient_id:input.patient_id,source_reference:input.source_reference,items:input.items,unresolved_flags:(input.unresolved_flags??[]).map(x=>x.trim()).filter(Boolean)};}
 
+  const repeatedSymbol = new Set(input.items.map(i=>i.symbol)).size !== input.items.length;
+  const concerns = input.items.flatMap((item,index) => {
+    const missing = [...fields,'evidence' as const].filter(field => {
+      const value = item[field];
+      return value == null || !String(value).trim() || (Array.isArray(value) && value.some(v=>!v.trim()));
+    });
+    return missing.length ? ['Medicine '+(index+1)+' needs '+missing.map(f=>f.replaceAll('_',' ')).join(', ')] : [];
+  });
+  if(repeatedSymbol) concerns.push('Assign each medicine a different package shape. Three shapes are available.');
+  if(input.unresolved_flags?.some(flag=>flag.trim())) concerns.push('Resolve the flagged issues against the source before approval.');
   return <main className="reviewer">
     <header className="topbar"><HomeLink/><small>REVIEWER</small><span className="mode">Fictional demonstration</span></header>
     <div className="hero"><div><p className="eyebrow">PRESCRIPTION REVIEW</p><h1>Review the plan<br/>before sharing.</h1><p>Verify the source, resolve uncertainty and enroll the intended package.</p></div><div className="session-card"><label>Reviewer credential<input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setConnected(false);setDraft(null);setPlan(null);setDrafts([]);setTag(null);setPreview('');setAudit([]);setBindings([]);setHelp([]);setChanges([]);setInput(empty);}} placeholder="From .local/sessions.json"/></label><button disabled={busy||!token} onClick={()=>run(connect)}>{connected?'Refresh session':'Connect workspace'}</button><small>Credentials stay in this tab’s memory. Reviewer role is simulated for the demo.</small></div></div>
@@ -112,6 +122,7 @@ export function Reviewer() {
       {draft&&input.source_reference.startsWith('asset:')&&<button className="quiet" disabled={busy||dirty||draft.approved} onClick={()=>run(async()=>{const d=await api<Draft>('/drafts/'+draft.id+'/extract',token,'POST',{expected_revision:draft.revision});await loadDraft(d);await refresh();notice('Extraction produced a draft. Review is still required.');})}>Request draft extraction</button>}
       <p className="hint">Extraction requires server-side provider configuration. A configured provider is not a verified live result; manual review remains available if it fails.</p></section>
       <section className="fields-panel"><div className="section-heading"><span className="step">02</span><h2>Reviewed instructions</h2><span className="badge">{draft?.approved?'Approved snapshot':dirty?'Unsaved':'Draft'}</span></div>
+      {concerns.length>0&&<div className="concerns" role="status"><strong>Needs clarification</strong><ul>{concerns.map(c=><li key={c}>{c}</li>)}</ul></div>}
       {input.items.map((item,index)=><fieldset key={item.item_id}><legend>Medicine {index+1} <span className={'symbol '+item.symbol}>{symbolGlyphs[item.symbol??'circle']}</span></legend>
         <div className="field-grid"><label>Medicine identity<input value={item.medicine??''} onChange={e=>updateItem(index,{medicine:e.target.value||null})}/></label><label>Package symbol<select value={item.symbol??'circle'} onChange={e=>updateItem(index,{symbol:e.target.value as Item['symbol']})}>{Object.entries(symbolNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         <label>Form<select value={item.form??''} onChange={e=>updateItem(index,{form:e.target.value||null})}><option value="">Unknown</option><option value="tablet">Tablet</option><option value="capsule">Capsule</option></select></label>
@@ -124,11 +135,11 @@ export function Reviewer() {
         <label>Source evidence / clarification<input value={item.evidence??''} onChange={e=>updateItem(index,{evidence:e.target.value})}/></label></div>
         {input.items.length>1&&<button className="text-button" onClick={()=>change({...input,items:input.items.filter((_,i)=>i!==index)})}>Remove this item</button>}
       </fieldset>)}
-      <button className="quiet" disabled={input.items.length>=10} onClick={()=>change({...input,items:[...input.items,{item_id:'item-'+crypto.randomUUID(),medicine:null,form:null,quantity:null,unit:null,times:[],start_date:null,end_date:null,food_instruction:null,symbol:'circle',evidence:''}]})}>Add medicine</button>
+      <button className="quiet" disabled={input.items.length>=10} onClick={()=>change({...input,items:[...input.items,{item_id:'item-'+crypto.randomUUID(),medicine:null,form:null,quantity:null,unit:null,times:[],start_date:null,end_date:null,food_instruction:null,symbol: (['circle','triangle','square'] as const).find(s=>!input.items.some(i=>i.symbol===s))??'circle',evidence:''}]})}>Add medicine</button>
       <label>Unresolved issues (one per line)<textarea rows={2} value={(input.unresolved_flags??[]).join('\n')} onChange={e=>change({...input,unresolved_flags:e.target.value.split('\n')})}/></label>
       <button disabled={busy||!input.items.length||!input.source_reference.trim()} onClick={()=>run(async()=>{const body=cleanInput();const d=await api<Draft>(draft&&!draft.approved?'/drafts/'+draft.id:'/drafts',token,draft&&!draft.approved?'PATCH':'POST',draft&&!draft.approved?{...body,expected_revision:draft.revision}:body);await loadDraft(d);await refresh();notice('Draft saved. Review every field before approving.');})}>{draft?.approved?'Save as new draft':'Save draft'}</button>
       <div className="approval"><label className="check"><input type="checkbox" checked={confirmed} disabled={dirty||!draft||draft.approved} onChange={e=>setConfirmed(e.target.checked)}/>I checked the saved instructions against the source and resolved all uncertainty.</label><p>Approval replaces the active version. Existing package bindings must be re-enrolled.</p>
-      <button disabled={busy||!draft||draft.approved||!confirmed||dirty} onClick={()=>run(async()=>{const p=await api<Plan>('/drafts/'+draft!.id+'/approve',token,'POST',{expected_revision:draft!.revision,expected_current_version:plan?.version_id??null,confirmed});setPlan(p);setDraft({...draft!,approved:true});setTag(null);await refresh();notice('Plan approved. Enroll its packages before patient reporting.');})}>Approve saved instructions</button>
+      <button disabled={busy||!draft||draft.approved||!confirmed||dirty||concerns.length>0} onClick={()=>run(async()=>{const p=await api<Plan>('/drafts/'+draft!.id+'/approve',token,'POST',{expected_revision:draft!.revision,expected_current_version:plan?.version_id??null,confirmed});setPlan(p);setDraft({...draft!,approved:true});setTag(null);await refresh();notice('Plan approved. Enroll its packages before patient reporting.');})}>Approve saved instructions</button>
       {dirty&&<small>Save changes before approval.</small>}</div></section></div>
       {plan&&<section className="enrollment"><div className="section-heading"><span className="step">03</span><h2>Active plan & package enrollment</h2></div><p>Approved {new Date(plan.approved_at).toLocaleString()} · <code>{plan.version_id}</code></p>
       {changes.length>0&&<div className="change-note"><strong>Changes since the previous approval</strong>{changes.map(c=><Revision key={c.item_id} change={c}/>)}<p>Re-teach new or changed instructions. Check package enrollment for the active plan.</p></div>}

@@ -15,6 +15,16 @@ type Dimension = 'package' | 'quantity' | 'time';
 import { Badge, Clock, Count, Food, Icon, Pack, Tablet, TakeHome } from './Pictures';
 export { Clock } from './Pictures';
 const dimensionIcons = { package: 'pack', quantity: 'tablet', time: 'clock' } as const;
+function clipIcon(item: Item, n: number) {
+  const clip = item.explanation_variants[n];
+  if (
+    !clip ||
+    clip.audio_asset_id !== item.audio_asset_ids[n] ||
+    !Object.hasOwn(dimensionIcons, clip.dimension)
+  )
+    return null;
+  return <Icon name={dimensionIcons[clip.dimension as Dimension]} />;
+}
 function distinct(plan: Plan) {
   return (
     plan.items.length > 0 &&
@@ -39,9 +49,10 @@ function PatientSession({ initial }: { initial?: string }) {
   const [rejected, setRejected] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [joining, setJoining] = useState(Boolean(initial));
-  const [audioLive, setAudioLive] = useState(false);
+  const [audioLive, setAudioLive] = useState<number | null>(null);
   const [manual, setManual] = useState(false);
   const [completed, setCompleted] = useState<Dimension | null>(null);
+  const schedule = useRef<HTMLDivElement>(null);
   const scanner = useRef<HTMLDivElement>(null);
   const focus = useRef<HTMLDivElement>(null);
   const [replay, setReplay] = useState(0);
@@ -104,7 +115,7 @@ function PatientSession({ initial }: { initial?: string }) {
     setCamera(false);
   }
   function stopAudio() {
-    setAudioLive(false);
+    setAudioLive(null);
     audio.current?.pause();
     if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
     audioUrl.current = '';
@@ -220,7 +231,7 @@ function PatientSession({ initial }: { initial?: string }) {
     setIndex(0);
     setChanged(Object.fromEntries(diff.changes.map((c) => [c.item_id, c.dimensions])));
   }
-  async function play(asset: string) {
+  async function play(asset: string, clipIndex?: number) {
     stopAudio();
     const g = generation.current;
     const r = await fetch('/api/v1/assets/' + encodeURIComponent(asset), {
@@ -232,9 +243,9 @@ function PatientSession({ initial }: { initial?: string }) {
     if (plan) reference.current.rememberClip(plan.version_id, asset, blob);
     audioUrl.current = URL.createObjectURL(blob);
     audio.current = new Audio(audioUrl.current);
-    audio.current.onended = () => setAudioLive(false);
+    audio.current.onended = () => setAudioLive(null);
     await audio.current.play();
-    if (g === generation.current) setAudioLive(true);
+    if (g === generation.current) setAudioLive(clipIndex ?? null);
   }
   async function help(reason = 'comprehension') {
     if (!plan) return;
@@ -540,12 +551,17 @@ function PatientSession({ initial }: { initial?: string }) {
   const occurrences = item?.occurrences.filter((o) => o.startsWith(today(plan!.timezone))) ?? [];
 
   useEffect(() => {
-    if (task || retry || camera || signal !== 'none')
-      (camera || (!retry && !task && tag) ? scanner : focus).current?.scrollIntoView({
+    if (task || retry || camera || tag || signal !== 'none')
+      (tag && !occurrence && !rejected
+        ? schedule
+        : camera || (!retry && !task && tag)
+          ? scanner
+          : focus
+      ).current?.scrollIntoView({
         block: 'nearest',
         behavior: 'instant',
       });
-  }, [task, retry, camera, signal, validation]);
+  }, [task, retry, camera, signal, validation, tag, occurrence, rejected]);
   async function printPlan() {
     if (!plan || locked.current || !navigator.onLine) return;
     const current = await api<Plan>('/patient/plan?language=' + language, token);
@@ -574,7 +590,7 @@ function PatientSession({ initial }: { initial?: string }) {
   const feedback = (
     <div
       role="status"
-      className={'response ' + signal}
+      className={'response ' + (busy ? 'working' : signal)}
       aria-label={
         busy
           ? 'Working'
@@ -766,10 +782,33 @@ function PatientSession({ initial }: { initial?: string }) {
                       <Food mode={item.food_instruction} />
                     </div>
                   </div>
-                  <div className="clock-list">
-                    {item.times.map((t) => (
-                      <Clock key={t} time={t} />
-                    ))}
+                  <div className="clock-list" ref={schedule}>
+                    {tag && !occurrence && !rejected && occurrences.length > 0 && <Icon name="tap" />}
+                    {!task && !retry && occurrences.length ? (
+                      <>
+                        {occurrences.map((o) => (
+                          <button
+                            key={o}
+                            disabled={busy}
+                            aria-label={`Select scheduled occurrence ${o}`}
+                            aria-pressed={occurrence === o}
+                            onClick={() => {
+                              stopCamera();
+                              setRejected(false);
+                              setSignal('none');
+                              setValidation(null);
+                              setVisual('none');
+                              setKey('');
+                              setOccurrence(o);
+                            }}
+                          >
+                            <Clock time={o.slice(11, 16)} />
+                          </button>
+                        ))}
+                      </>
+                    ) : (
+                      item.times.map((t) => <Clock key={t} time={t} />)
+                    )}
                   </div>
                   <div className="patient-actions">
                     <button
@@ -785,12 +824,18 @@ function PatientSession({ initial }: { initial?: string }) {
                     </button>
                     {item.audio_asset_ids.map((a, n) => (
                       <button
-                        className={'listen ' + (audioLive ? 'playing' : '')}
+                        className={'listen ' + (audioLive === n ? 'playing' : '')}
                         key={a + '-' + n}
-                        aria-label={'Replay reviewed audio ' + (n + 1)}
+                        aria-label={
+                          'Replay reviewed audio ' +
+                          (n + 1) +
+                          ' ' +
+                          (item.explanation_variants[n]?.dimension ?? '')
+                        }
                         disabled={busy}
-                        onClick={() => void perform(() => play(a))}
+                        onClick={() => void perform(() => play(a, n))}
                       >
+                        {clipIcon(item, n)}
                         <Icon name="voice" />
                       </button>
                     ))}
@@ -1043,22 +1088,6 @@ function PatientSession({ initial }: { initial?: string }) {
               </div>
               {!task && !retry && (
                 <section className="scan-card" aria-label="Check package and record a self-report">
-                  <div className="clock-list">
-                    {occurrences.map((o) => (
-                      <button
-                        key={o}
-                        disabled={busy}
-                        aria-label={`Select scheduled occurrence ${o}`}
-                        aria-pressed={occurrence === o}
-                        onClick={() => {
-                          beginScan();
-                          setOccurrence(o);
-                        }}
-                      >
-                        <Clock time={o.slice(11, 16)} />
-                      </button>
-                    ))}
-                  </div>
                   {!occurrences.length && (
                     <span aria-label="No scheduled occurrence today">
                       <Icon name="clock" />
@@ -1138,6 +1167,12 @@ function PatientSession({ initial }: { initial?: string }) {
                     </div>
                   )}
                   <div ref={scanner} className="match">
+                    {tag && !occurrence && !rejected && (
+                      <div className="clock-prompt">
+                        <Icon name="clock" />
+                        <Icon name="tap" />
+                      </div>
+                    )}
                     {rejected && (
                       <div className="blocked" role="img" aria-label="Package rejected">
                         <Icon name="hand" />

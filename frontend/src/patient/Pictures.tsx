@@ -49,7 +49,7 @@ export function Icon({ name }: { name: keyof typeof paths }) {
 }
 export function Badge({ symbol }: { symbol: string }) {
   return (
-    <svg className="mb-badge" viewBox="0 0 60 60" aria-hidden="true">
+    <svg className="mb-badge" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
       {symbol === 'circle' ? (
         <circle cx="30" cy="30" r="24" fill="#006b60" />
       ) : symbol === 'triangle' ? (
@@ -68,7 +68,7 @@ export function Pack({ symbol }: { symbol: string }) {
       <path d="M14 21h82v-6q0-8-8-8H22q-8 0-8 8Z" fill="#ffd06b" />
       <path d="M13 22h84M13 97h84" stroke="#174a41" strokeWidth="2" />
       <path d="M22 105h66" stroke="#9dbcb2" strokeWidth="4" strokeDasharray="2 4" />
-      <g transform="translate(24 28)">
+      <g transform="translate(25 29)">
         <Badge symbol={symbol} />
       </g>
     </svg>

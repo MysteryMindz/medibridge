@@ -57,7 +57,7 @@ function Illustration(){
 
 const roles = [
   ['reviewer','Reviewer','Check the prescription, approve the plan and enroll a package.','M8 5H5v17h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6'],
-  ['patient','Patient','Listen, practise with pictures and scan the package tag.','M3 14v-2a9 9 0 0 1 18 0v2M3 13h5v7H5a2 2 0 0 1-2-2zM21 13h-5v7h3a2 2 0 0 0 2-2z'],
+  ['patient','Patient','See which package, how much and when. Practise, scan and report.','M3 14v-2a9 9 0 0 1 18 0v2M3 13h5v7H5a2 2 0 0 1-2-2zM21 13h-5v7h3a2 2 0 0 0 2-2z'],
   ['caregiver','Caregiver','View practice attempts, self-reports and requests for help.','M12 21C7 17 2 14 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 6-5 9-10 13Z']
 ];
 
@@ -67,7 +67,7 @@ export function Landing(){
     <section className="intro">
       <div><p className="demo-label">Fictional demonstration</p>
         <h1>Medicine made<br/><em>clearer.</em></h1>
-        <p className="lead">Turn a reviewed prescription into a wordless guide. Patients can listen, show what they understood and check their package before reporting back.</p>
+        <p className="lead">A pharmacist reviews the prescription. Patients practise with pictures, get a different explanation if they need it, then check the enrolled package before reporting back.</p>
         <a className="enter" href="/reviewer">Open reviewer workspace <span>→</span></a>
       </div>
       <Illustration/>

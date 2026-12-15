@@ -512,3 +512,31 @@ body:has(.patient) {
     margin: 0;
   }
 }
+.mb-pack .mb-badge {
+  width: 60px;
+  height: 60px;
+}
+.patient .listen {
+  min-width: 70px;
+  gap: 3px;
+  padding: 7px;
+}
+.listen .mb-icon:last-child {
+  width: 21px;
+}
+.clock-prompt {
+  margin: 8px auto;
+  color: #80521c;
+}
+.response.working {
+  background: transparent;
+}
+@media print {
+  .take-home {
+    page: visual-plan;
+    padding: 8mm;
+  }
+  @page visual-plan {
+    margin: 0;
+  }
+}
