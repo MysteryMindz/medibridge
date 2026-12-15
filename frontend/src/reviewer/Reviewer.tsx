@@ -63,7 +63,7 @@ function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>v
   const [confirmed,setConfirmed]=useState(false);
   const [dirty,setDirty]=useState(false);
   const [busy,setBusy]=useState(false);
-  const [status,setStatus]=useState('Connect with your local reviewer credential.');
+  const [status,setStatus]=useState('Sign in with your assigned pharmacist account or use the rehearsal credential.');
   const [error,setError]=useState(false);
   const [tag,setTag]=useState<Tag|null>(null);
   const [tagSymbol,setTagSymbol]=useState<keyof typeof symbolNames>('circle');
@@ -131,7 +131,29 @@ function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>v
     !confirmed ? 'Compare the saved instructions with the source' : 'Review the approval before sharing';
   return <main className="reviewer">
     <header className="topbar"><HomeLink/><small>REVIEWER</small><span className="mode">Fictional demonstration</span></header>
-    <div className={connected?"hero signed-in":"hero"}><div><p className="eyebrow">REVIEWER WORKSPACE</p><h1>Prescription review</h1><p>Check the instructions against the source before approving a plan.</p></div><details key={String(connected)} open={!connected} className="session-card"><summary>{connected?"Reviewer session":"Connect as reviewer"}</summary><label>Reviewer credential<input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setConnected(false);setDraft(null);setPlan(null);setDrafts([]);setTag(null);setPreview('');setAudit([]);setBindings([]);setHelp([]);setChanges([]);setInput(empty);}} placeholder="From .local/sessions.json"/></label><button disabled={busy||!token} onClick={()=>run(connect)}>{connected?'Refresh session':'Connect workspace'}</button><small>Credentials stay in this tab’s memory. Reviewer role is simulated for the demo.</small></details></div>
+    <div className={connected?"hero signed-in":"hero"}><div><p className="eyebrow">REVIEWER WORKSPACE</p><h1>Prescription review</h1><p>Check the instructions against the source before approving a plan.</p></div>{!connected&&<div className="session-card">
+      <form onSubmit={e=>{
+        e.preventDefault();
+        const form=e.currentTarget;
+        const fields=new FormData(form);
+        form.reset();
+        void run(async()=>{
+          const response=await fetch('/api/v1/reviewer/login',{
+            method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
+            body:JSON.stringify({email:fields.get('email'),password:fields.get('password')}),
+          });
+          if(!response.ok)throw Error(response.status===429?'Try again in a minute.':'Check your pharmacist email and password.');
+          switchTo((await response.json()).data.credential);
+        });
+      }}>
+        <label>Pharmacist email<input required type="email" name="email" autoComplete="username"/></label>
+        <label>Password<input required type="password" name="password" autoComplete="current-password"/></label>
+        <button disabled={busy}>Sign in</button>
+      </form>
+      <label>Reviewer credential<input type="password" autoComplete="off" value={initial?'':token} disabled={!!initial}
+        onChange={e=>setToken(e.target.value)} placeholder="Demo access only"/></label>
+      <button disabled={busy||!token} onClick={()=>run(connect)}>Connect workspace</button>
+    </div>}</div>
     {connected&&<div className="section-heading">
       <label>Fictional patient
         <select disabled={busy} value={input.patient_id} onChange={e=>{const id=e.target.value;void run(()=>choose(id));}}>
@@ -139,7 +161,11 @@ function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>v
         </select>
       </label>
       <button className="quiet" disabled={busy||profiles.length>=10} onClick={()=>void run(()=>choose())}>New fictional patient</button>
-      <button className="quiet" disabled={busy} onClick={()=>window.location.reload()}>Close workspace</button>
+      <button className="quiet" disabled={busy} onClick={()=>void run(refresh)}>Refresh session</button>
+      <button className="quiet" disabled={busy} onClick={()=>void run(async()=>{
+        await api('/reviewer/logout',token,'POST',{});
+        window.location.reload();
+      })}>Sign out</button>
     </div>}
     <nav aria-label="Reviewer sections"><button className={tab==='review'?'selected':'quiet'} onClick={()=>setTab('review')}>Review & enrollment</button><button className={tab==='history'?'selected':'quiet'} onClick={()=>{setTab('history');if(connected)void run(refresh);}}>Evidence & help</button><span>{plan?'An approved version is active':'No active version loaded'}</span></nav>
     {connected&&tab==='review'&&<>

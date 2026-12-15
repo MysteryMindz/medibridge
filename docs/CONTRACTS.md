@@ -86,3 +86,8 @@ POST /reviewer/caregiver-invites requires a reviewer, active version_id and cons
 
 ### Fictional reviewer profiles
 GET /reviewer/profiles lists the configured patient and additional fictional profiles assigned to this reviewer actor and home patient. POST /reviewer/profiles creates an empty profile with a server-generated ID, up to ten including the original. POST /reviewer/select-profile accepts patient_id and returns a new 30-minute reviewer credential scoped to that profile. Other tabs keep their previous scope. Closing the workspace discards the tab credential. Original demo credentials remain valid. This does not implement individual staff accounts.
+
+### Individual pharmacist sign-in
+Run python scripts/add_pharmacist.py interactively from the repository root using the same MEDIBRIDGE_DATA_DIR as the demo server (default .local). Use a fictional email and unique password of 12–256 characters. This creates an empty private fictional workspace in medibridge.db. The database stores a salted scrypt verifier. No public signup, recovery email or real patient data. Reprovision after database loss.
+
+POST /reviewer/login with email and password returns a tab-only reviewer bearer credential for 30 minutes. Limit attempts to five per email and twenty overall per minute in this single-process rehearsal. Profile selection rotates that credential without extending expiry. POST /reviewer/logout invalidates the current staff session. Closing the tab clears local access only. A failed network logout leaves the server session valid until expiry. Existing rehearsal credentials remain separately usable. Use HTTPS outside loopback.

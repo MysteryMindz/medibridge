@@ -149,3 +149,32 @@ def test_reviewer_profile_boundaries(demo):
     assert call(client, "GET", "/reviewer/drafts", token).json()["data"]["drafts"] == []
     assert call(client, "GET", "/session", token).json()["data"]["patient_id"] == patient
     assert len(call(client, "GET", "/reviewer/drafts").json()["data"]["drafts"]) == 1
+
+
+def test_pharmacist_sign_in_switch_logout_and_expiry(demo):
+    from secrets import token_urlsafe
+    from app.core.pharmacists import provision
+    client, clock = demo
+    email = "staff@example.invalid"
+    password = token_urlsafe(22)
+    provision(client.app.state.database, email, password)
+
+    def login(secret):
+        return client.post("/api/v1/reviewer/login", json={"email": email.upper(), "password": secret})
+
+    assert login("wrong").status_code == 401
+    auth = login(password).json()["data"]["credential"]
+    who = call(client, "GET", "/session", auth).json()["data"]
+    assert who["role"] == "reviewer" and who["patient_id"] != "demo-patient"
+    profile = call(client, "POST", "/reviewer/profiles", auth, {}).json()["data"]
+    scoped = call(client, "POST", "/reviewer/select-profile", auth, profile).json()["data"]["credential"]
+    assert call(client, "GET", "/session", auth).status_code == 401
+    assert call(client, "POST", "/reviewer/logout", scoped, {}).is_success
+    assert call(client, "GET", "/session", scoped).status_code == 401
+    again = login(password).json()["data"]["credential"]
+    assert profile["patient_id"] in call(client, "GET", "/reviewer/profiles", again).json()["data"]["patients"]
+    clock[0] += timedelta(minutes=31)
+    assert call(client, "GET", "/session", again).status_code == 401
+    for _ in range(5):
+        assert login("wrong").status_code == 401
+    assert login(password).status_code == 429

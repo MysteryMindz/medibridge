@@ -9,6 +9,7 @@ class Database:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with self.transaction() as db:
             db.executescript('''
+            CREATE TABLE IF NOT EXISTS pharmacists (email TEXT PRIMARY KEY, actor TEXT UNIQUE NOT NULL, home TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, verifier BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS demo_profiles (patient TEXT PRIMARY KEY, owner TEXT NOT NULL, home TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS paired_devices (digest BLOB PRIMARY KEY, patient TEXT NOT NULL, expires REAL NOT NULL);
             CREATE TABLE IF NOT EXISTS appearance_references (binding TEXT PRIMARY KEY, revision TEXT NOT NULL, fingerprint TEXT NOT NULL);

@@ -155,6 +155,17 @@ try {
   assert.equal(await reviewer.getByLabel('Patient access',{exact:true}).count(),0);
   await profiles.selectOption(first);
   await reviewer.getByRole('button',{name:'Create patient access QR'}).waitFor();
+  if(process.env.MB_TEST_PASSWORD){
+    const staff=await context.newPage();
+    await staff.goto(origin+'/reviewer');
+    await staff.getByLabel('Pharmacist email').fill('staff@example.invalid');
+    await staff.getByLabel('Password',{exact:true}).fill(process.env.MB_TEST_PASSWORD);
+    await staff.getByRole('button',{name:'Sign in',exact:true}).click();
+    await staff.getByRole('button',{name:'Sign out'}).waitFor();
+    assert.notEqual(await staff.getByRole('combobox',{name:'Fictional patient'}).inputValue(),first);
+    await staff.getByRole('button',{name:'Sign out'}).click();
+    await staff.getByLabel('Pharmacist email').waitFor();
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS: decoded invite, wordless login, replay rejection, two quantity checks, swapped tags rejected, two caregiver reports.');
 } finally {await browser.close()}

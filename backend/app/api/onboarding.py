@@ -5,7 +5,9 @@ SQLite BEGIN IMMEDIATE lock as plan changes. Restarts invalidate short grants.
 """
 from datetime import datetime, timedelta
 from hashlib import sha256
-from secrets import token_urlsafe
+from secrets import compare_digest, token_urlsafe
+from threading import Lock
+from ..core.pharmacists import verifier
 from typing import NamedTuple
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -55,6 +57,8 @@ class Handoffs:
         self.care_invites = {}
         self.care_sessions = {}
         self.review_sessions = {}
+        self.login_lock = Lock()
+        self.attempts = []
 
     def prune(self, instant):
         for store in (self.invites, self.credentials, self.care_invites, self.care_sessions, self.review_sessions):
@@ -289,6 +293,45 @@ def select_profile(body: ProfileChoice, request: Request, who=Depends(identity))
         instant = now(request)
         handoffs.prune(instant)
         credential = token_urlsafe(32)
+        old = handoffs.review_sessions.pop(digest(request.headers["authorization"][7:]), None)
         handoffs.review_sessions[digest(credential)] = ReviewSession(
-            body.patient_id, patients[0], who["actor"], instant + timedelta(minutes=30))
+            body.patient_id, patients[0], who["actor"], old.expires if old else instant + timedelta(minutes=30))
         return result(request, {"credential": credential})
+
+
+class StaffLogin(Model):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=256)
+
+
+@router.post("/reviewer/login")
+def pharmacist_login(body: StaffLogin, request: Request):
+    state = request.app.state
+    handoffs = state.handoffs
+    email = body.email.strip().lower()
+    # Bound expensive password checks without holding the SQLite write lock.
+    with handoffs.login_lock:
+        instant = now(request)
+        recent = [entry for entry in handoffs.attempts if entry[0] > instant - timedelta(minutes=1)]
+        if len(recent) >= 20 or sum(key == email for _, key in recent) >= 5:
+            raise Failure("LOGIN_THROTTLED", 429)
+        handoffs.attempts = recent + [(instant, email)]
+        with state.database.transaction() as db:
+            row = db.execute("SELECT * FROM pharmacists WHERE email=?", (email,)).fetchone()
+        candidate = verifier(body.password, row["salt"] if row else bytes(16))
+        if not row or not compare_digest(candidate, row["verifier"]):
+            raise Failure("LOGIN_FAILED", 401)
+        with state.database.transaction() as db:
+            handoffs.prune(instant)
+            credential = token_urlsafe(32)
+            handoffs.review_sessions[digest(credential)] = ReviewSession(
+                row["home"], row["home"], row["actor"], instant + timedelta(minutes=30))
+            return result(request, {"credential": credential})
+
+
+@router.post("/reviewer/logout")
+def pharmacist_logout(request: Request, who=Depends(identity)):
+    require(who, "reviewer")
+    with request.app.state.database.transaction():
+        request.app.state.handoffs.review_sessions.pop(digest(request.headers["authorization"][7:]), None)
+    return result(request, {"closed": True})
