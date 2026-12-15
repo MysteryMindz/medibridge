@@ -30,31 +30,31 @@ function Illustration() {
     <svg className="scene" viewBox="0 0 580 500" aria-hidden="true">
       <defs>
         <linearGradient id="indigo" x2=".9" y2="1">
-          <stop stopColor="#468189" />
-          <stop offset="1" stopColor="#031926" />
+          <stop stopColor="#4d528a" />
+          <stop offset="1" stopColor="#1e2049" />
         </linearGradient>
         <linearGradient id="paper" x2=".5" y2="1">
           <stop stopColor="#fff" />
-          <stop offset="1" stopColor="#f4e9cd" />
+          <stop offset="1" stopColor="#f7efe6" />
         </linearGradient>
         <filter id="lift" x="-60%" y="-60%" width="220%" height="240%">
-          <feDropShadow dx="2" dy="14" stdDeviation="12" floodColor="#031926" floodOpacity=".22" />
+          <feDropShadow dx="2" dy="14" stdDeviation="12" floodColor="#32213a" floodOpacity=".22" />
         </filter>
         <clipPath id="sky">
           <rect x="207" y="105" width="186" height="132" rx="23" />
         </clipPath>
       </defs>
-      <circle cx="296" cy="252" r="214" fill="#9dbebb" />
-      <circle cx="296" cy="252" r="238" stroke="#77aca2" strokeDasharray="2 9" fill="none" />
+      <circle cx="296" cy="252" r="214" fill="#f3d6bd" />
+      <circle cx="296" cy="252" r="238" stroke="#c58e79" strokeDasharray="2 9" fill="none" />
       <path
         d="M26 318C121 402 502 375 555 180"
         fill="none"
-        stroke="#468189"
+        stroke="#ac6046"
         strokeWidth="2"
         strokeDasharray="6 8"
       />
       <g transform="rotate(8 300 250)" filter="url(#lift)">
-        <rect x="172" y="27" width="256" height="450" rx="48" fill="#031926" />
+        <rect x="172" y="27" width="256" height="450" rx="48" fill="#171832" />
         <rect
           x="178"
           y="24"
@@ -62,35 +62,35 @@ function Illustration() {
           height="448"
           rx="46"
           fill="url(#indigo)"
-          stroke="#77aca2"
+          stroke="#78769e"
           strokeWidth="2"
         />
         <rect x="186" y="32" width="234" height="432" rx="39" fill="url(#paper)" />
-        <rect x="268" y="44" width="70" height="13" rx="7" fill="#031926" />
+        <rect x="268" y="44" width="70" height="13" rx="7" fill="#202143" />
         <g clipPath="url(#sky)">
-          <rect x="207" y="105" width="186" height="132" fill="#9dbebb" />
-          <circle cx="298" cy="173" r="45" fill="#f4e9cd" />
-          <path d="M206 163Q265 164 319 204T409 185V250H206" fill="#77aca2" />
-          <path d="M196 233Q319 160 410 180V250H196" fill="#468189" />
-          <path d="M193 241Q322 178 417 222V250H193" fill="#031926" />
+          <rect x="207" y="105" width="186" height="132" fill="#ffedbd" />
+          <circle cx="298" cy="173" r="45" fill="#ffb72f" />
+          <path d="M206 163Q265 164 319 204T409 185V250H206" fill="#eb976d" />
+          <path d="M196 233Q319 160 410 180V250H196" fill="#be5641" />
+          <path d="M193 241Q322 178 417 222V250H193" fill="#683949" />
         </g>
-        <g fill="white" stroke="#9dbebb">
+        <g fill="white" stroke="#c9c6d9">
           <rect x="207" y="252" width="85" height="73" rx="19" />
           <rect x="305" y="252" width="88" height="73" rx="19" />
         </g>
-        <circle cx="250" cy="288" r="18" fill="#468189" />
-        <g fill="#77aca2" stroke="#031926" strokeWidth="2">
+        <circle cx="250" cy="288" r="18" fill="#ae4630" />
+        <g fill="#ffd376" stroke="#b17721" strokeWidth="2">
           <circle cx="336" cy="288" r="11" />
           <circle cx="363" cy="288" r="11" />
         </g>
-        <circle cx="300" cy="390" r="42" fill="#9dbebb" />
-        <circle cx="300" cy="390" r="34" fill="#031926" />
+        <circle cx="300" cy="390" r="42" fill="#e1dff0" />
+        <circle cx="300" cy="390" r="34" fill="#343568" />
         <path d="M293 374L316 390 293 406Z" fill="white" />
       </g>
       <g transform="translate(12 136) rotate(-8)" filter="url(#lift)">
         <rect width="218" height="87" rx="35" fill="white" />
-        <path d="M21 37h9l13-10v33L30 50h-9Z" fill="#031926" />
-        <path d="M51 35q6 9 0 17" stroke="#031926" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M21 37h9l13-10v33L30 50h-9Z" fill="#313461" />
+        <path d="M51 35q6 9 0 17" stroke="#313461" strokeWidth="4" fill="none" strokeLinecap="round" />
         {[9, 20, 33, 14, 46, 29, 54, 32, 15, 35, 22, 12, 25, 8].map((h, i) => (
           <rect
             className="wave"
@@ -101,20 +101,20 @@ function Illustration() {
             width="5"
             height={h}
             rx="3"
-            fill="#468189"
+            fill="#ae4630"
           />
         ))}
       </g>
       <g transform="translate(391 282) rotate(-10)" filter="url(#lift)">
-        <rect width="146" height="132" rx="28" fill="#77aca2" />
+        <rect width="146" height="132" rx="28" fill="#ffda80" />
         <rect x="16" y="16" width="100" height="100" rx="15" fill="white" />
         <path
           fill="none"
-          stroke="#031926"
+          stroke="#27284e"
           strokeWidth="7"
           d="M31 31h24v24H31zM76 31h24v24H76zM31 76h24v24H31zM73 72h13v14h14M73 84v18h13M100 72h4"
         />
-        <circle cx="130" cy="111" r="33" fill="#031926" stroke="white" strokeWidth="5" />
+        <circle cx="130" cy="111" r="33" fill="#343568" stroke="white" strokeWidth="5" />
         <path
           d="M116 111l10 10 18-21"
           stroke="white"
