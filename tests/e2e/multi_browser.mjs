@@ -146,6 +146,15 @@ try {
   assert.equal((await revoked).status(),200);
   await patient.reload();
   await scan.waitFor();
+  const profiles=reviewer.getByRole('combobox',{name:'Fictional patient'});
+  const first=await profiles.inputValue();
+  await reviewer.getByText('New fictional patient',{exact:true}).click();
+  await reviewer.getByText('No active version loaded',{exact:true}).waitFor();
+  await profiles.locator('option').nth(1).waitFor({state:'attached'});
+  assert.notEqual(await profiles.inputValue(),first);
+  assert.equal(await reviewer.getByLabel('Patient access',{exact:true}).count(),0);
+  await profiles.selectOption(first);
+  await reviewer.getByRole('button',{name:'Create patient access QR'}).waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: decoded invite, wordless login, replay rejection, two quantity checks, swapped tags rejected, two caregiver reports.');
 } finally {await browser.close()}

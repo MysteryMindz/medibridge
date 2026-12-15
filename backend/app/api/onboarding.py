@@ -54,9 +54,10 @@ class Handoffs:
         self.credentials = {}
         self.care_invites = {}
         self.care_sessions = {}
+        self.review_sessions = {}
 
     def prune(self, instant):
-        for store in (self.invites, self.credentials, self.care_invites, self.care_sessions):
+        for store in (self.invites, self.credentials, self.care_invites, self.care_sessions, self.review_sessions):
             for key, grant in list(store.items()):
                 if grant.expires <= instant:
                     del store[key]
@@ -64,6 +65,10 @@ class Handoffs:
     def authenticate(self, request, token):
         with request.app.state.database.transaction() as db:
             self.prune(now(request))
+            review = self.review_sessions.get(digest(token))
+            if review:
+                return {"role": "reviewer", "patient_id": review.patient, "actor": review.actor,
+                        "home": review.home}
             caregiver = self.care_sessions.get(digest(token))
             grant = caregiver or self.credentials.get(digest(token))
             if not grant or not db.execute(
@@ -234,3 +239,56 @@ def revoke_caregivers(request: Request, who=Depends(identity)):
         clear_patient(handoffs.care_sessions, patient)
         event(db, who, "CAREGIVER_ACCESS_REVOKED", patient, now(request))
         return result(request, {"revoked": True})
+
+
+class ReviewSession(NamedTuple):
+    patient: str
+    home: str
+    actor: str
+    expires: datetime
+
+
+def assigned(db, who):
+    home = who.get("home", who["patient_id"])
+    rows = db.execute("SELECT patient FROM demo_profiles WHERE owner=? AND home=? ORDER BY rowid",
+                      (who["actor"], home))
+    return [home, *(row["patient"] for row in rows)]
+
+
+@router.get("/reviewer/profiles")
+def profiles(request: Request, who=Depends(identity)):
+    require(who, "reviewer")
+    with request.app.state.database.transaction() as db:
+        return result(request, {"patients": assigned(db, who)})
+
+
+@router.post("/reviewer/profiles")
+def add_profile(request: Request, who=Depends(identity)):
+    require(who, "reviewer")
+    home = who.get("home", who["patient_id"])
+    with request.app.state.database.transaction() as db:
+        if len(assigned(db, who)) >= 10:
+            raise Failure("DEMO_PROFILE_LIMIT")
+        patient = "fictional-" + token_urlsafe(16)
+        db.execute("INSERT INTO demo_profiles VALUES(?,?,?)", (patient, who["actor"], home))
+        return result(request, {"patient_id": patient})
+
+
+class ProfileChoice(Model):
+    patient_id: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/reviewer/select-profile")
+def select_profile(body: ProfileChoice, request: Request, who=Depends(identity)):
+    require(who, "reviewer")
+    with request.app.state.database.transaction() as db:
+        patients = assigned(db, who)
+        if body.patient_id not in patients:
+            raise Failure("FORBIDDEN", 403)
+        handoffs = request.app.state.handoffs
+        instant = now(request)
+        handoffs.prune(instant)
+        credential = token_urlsafe(32)
+        handoffs.review_sessions[digest(credential)] = ReviewSession(
+            body.patient_id, patients[0], who["actor"], instant + timedelta(minutes=30))
+        return result(request, {"credential": credential})

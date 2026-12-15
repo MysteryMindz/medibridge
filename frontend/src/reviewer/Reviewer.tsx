@@ -35,7 +35,21 @@ const symbolNames = {circle:'Circle',triangle:'Triangle',square:'Square'};
 const symbolGlyphs = {circle:'●',triangle:'▲',square:'■'};
 
 export function Reviewer() {
-  const [token,setToken]=useState('');
+  const [scope,setScope]=useState('');
+  return <Workspace key={scope} initial={scope} switchTo={setScope}/>;
+}
+
+function Workspace({initial,switchTo}:{initial:string;switchTo:(token:string)=>void}) {
+  const [token,setToken]=useState(initial);
+  const [profiles,setProfiles]=useState<string[]>([]);
+  useEffect(()=>{if(initial)void run(connect);},[initial]);
+
+  async function choose(patient?:string){
+    if(dirty&&!window.confirm('Discard unsaved edits and change patient?'))return;
+    const patient_id=patient??(await api<{patient_id:string}>('/reviewer/profiles',token,'POST',{})).patient_id;
+    const next=await api<{credential:string}>('/reviewer/select-profile',token,'POST',{patient_id});
+    switchTo(next.credential);
+  }
   const [connected,setConnected]=useState(false);
   const [input,setInput]=useState<Input>(empty);
   const [draft,setDraft]=useState<Draft|null>(null);
@@ -95,6 +109,7 @@ export function Reviewer() {
   async function connect(){
     const session=await api<{role:string;patient_id:string}>('/session',token);
     if(session.role!=='reviewer') throw new Error('A reviewer credential is required.');
+    setProfiles((await api<{patients:string[]}>('/reviewer/profiles',token)).patients);
     setConnected(true);setInput({...empty,patient_id:session.patient_id});await refresh();notice('Connected. Upload a fictional source or load the example.');
   }
   // API inputs are rebuilt explicitly: response-only metadata must never be sent back.
@@ -117,6 +132,15 @@ export function Reviewer() {
   return <main className="reviewer">
     <header className="topbar"><HomeLink/><small>REVIEWER</small><span className="mode">Fictional demonstration</span></header>
     <div className={connected?"hero signed-in":"hero"}><div><p className="eyebrow">REVIEWER WORKSPACE</p><h1>Prescription review</h1><p>Check the instructions against the source before approving a plan.</p></div><details key={String(connected)} open={!connected} className="session-card"><summary>{connected?"Reviewer session":"Connect as reviewer"}</summary><label>Reviewer credential<input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setConnected(false);setDraft(null);setPlan(null);setDrafts([]);setTag(null);setPreview('');setAudit([]);setBindings([]);setHelp([]);setChanges([]);setInput(empty);}} placeholder="From .local/sessions.json"/></label><button disabled={busy||!token} onClick={()=>run(connect)}>{connected?'Refresh session':'Connect workspace'}</button><small>Credentials stay in this tab’s memory. Reviewer role is simulated for the demo.</small></details></div>
+    {connected&&<div className="section-heading">
+      <label>Fictional patient
+        <select disabled={busy} value={input.patient_id} onChange={e=>{const id=e.target.value;void run(()=>choose(id));}}>
+          {profiles.map((id,i)=><option key={id} value={id}>Patient {i+1} · {id.slice(-6)}</option>)}
+        </select>
+      </label>
+      <button className="quiet" disabled={busy||profiles.length>=10} onClick={()=>void run(()=>choose())}>New fictional patient</button>
+      <button className="quiet" disabled={busy} onClick={()=>window.location.reload()}>Close workspace</button>
+    </div>}
     <nav aria-label="Reviewer sections"><button className={tab==='review'?'selected':'quiet'} onClick={()=>setTab('review')}>Review & enrollment</button><button className={tab==='history'?'selected':'quiet'} onClick={()=>{setTab('history');if(connected)void run(refresh);}}>Evidence & help</button><span>{plan?'An approved version is active':'No active version loaded'}</span></nav>
     {connected&&tab==='review'&&<>
       <div className="review-path" aria-label="Jump to review steps" role="group">

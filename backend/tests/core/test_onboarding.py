@@ -132,3 +132,20 @@ def test_caregiver_consent_separation_and_revocation(demo):
     expired = invite().json()["data"]["token"]
     clock[0] += timedelta(minutes=4)
     assert accept(expired).status_code == 401
+
+
+def test_reviewer_profile_boundaries(demo):
+    client, _ = demo
+    client.app.state.sessions["second"] = dict(SESSIONS["reviewer"], actor="second")
+    path = "/reviewer/profiles"
+    assert call(client, "POST", path, "patient", {}).status_code == 403
+    patient = call(client, "POST", path, "reviewer", {}).json()["data"]["patient_id"]
+    assert patient not in call(client, "GET", path, "second").json()["data"]["patients"]
+    choice = {"patient_id": patient}
+    select = "/reviewer/select-profile"
+    assert call(client, "POST", select, "second", choice).status_code == 403
+    token = call(client, "POST", select, "reviewer", choice).json()["data"]["credential"]
+    draft(client)
+    assert call(client, "GET", "/reviewer/drafts", token).json()["data"]["drafts"] == []
+    assert call(client, "GET", "/session", token).json()["data"]["patient_id"] == patient
+    assert len(call(client, "GET", "/reviewer/drafts").json()["data"]["drafts"]) == 1

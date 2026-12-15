@@ -83,3 +83,6 @@ With patient agreement the reviewer can issue with personal=true on HTTPS. Redem
 
 ### Optional caregiver QR
 POST /reviewer/caregiver-invites requires a reviewer, active version_id and consent_confirmed=true. The newest invitation replaces pending ones and expires in three minutes. Use /caregiver#invite=TOKEN and clear the fragment before explicit acceptance. POST /caregiver/redeem with token returns a 30-minute read-only bearer credential held in memory for that version. POST /reviewer/revoke-caregivers invalidates pending and accepted invitations for that patient. Existing views clear on the next failed refresh. Restart clears grants. Static demo credentials are separate.
+
+### Fictional reviewer profiles
+GET /reviewer/profiles lists the configured patient and additional fictional profiles assigned to this reviewer actor and home patient. POST /reviewer/profiles creates an empty profile with a server-generated ID, up to ten including the original. POST /reviewer/select-profile accepts patient_id and returns a new 30-minute reviewer credential scoped to that profile. Other tabs keep their previous scope. Closing the workspace discards the tab credential. Original demo credentials remain valid. This does not implement individual staff accounts.
