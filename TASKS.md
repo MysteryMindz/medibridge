@@ -36,3 +36,4 @@ Remote repository exists; planning package publication is recorded in the delive
 December 14 provider update supersedes earlier setup notes. T08 live extraction returned application 503 once. T09 has 12 pending English and Tamil candidates, 437 credits. T14 training permitted by user, pending budget and reviewed data. T19 phone and T20–21 release remain open. See docs/status/A.md.
 
 December 14 follow-up supersedes the earlier T08 failure. One live fictional Gemini extraction succeeded in the reviewer browser and remained unpublished. T14 still requires verified sponsor/free coverage and independent labels. See docs/status/A.md.
+December 15 T14 training export inspected. Offline evaluation and opt-in reviewed cache implemented. Keep rules active until evidence and human checks in docs/LOCAL_SELECTOR.md are complete.

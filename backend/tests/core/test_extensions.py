@@ -211,3 +211,37 @@ def test_selector_help_and_clip_revalidation(client, scenario):
     assert result["provider_fallback"] == (scenario != "help")
     assert result["policy_mode"] == ("tuned" if scenario == "help" else "rules")
     assert call(client, "POST", "/teachback/attempts", "patient", body).json()["data"] == result
+
+
+def test_reviewed_cache_exact_hit_miss_and_pending(client, tmp_path, monkeypatch):
+    import hashlib
+    from app.providers.factory import build_selector
+    from app.providers.local_selector import PROMPT
+    from app.providers.rules import RulesSelector
+
+    plan, _, _ = prepared(client)
+    version = plan["version_id"]
+    variant(client, version)
+    request = dict(topic="quantity", language="ta", error="one_extra", failures=1,
+                   candidates=[{"id":"v0","strategy":"count"}], previous_strategy=None, used=[])
+    prompt = PROMPT + json.dumps(request, sort_keys=True, separators=(",", ":"))
+    path = tmp_path / "review.json"
+    data = dict(reviewed=False, adapter_sha256="a"*64,
+                clips=[dict(dimension="quantity", language="ta", strategy="count",
+                            sha256=hashlib.sha256(audio_bytes()).hexdigest())],
+                answers={hashlib.sha256(prompt.encode()).hexdigest():"HELP"})
+    monkeypatch.setenv("MEDIBRIDGE_REVIEWED_SELECTOR",str(path))
+    path.write_text(json.dumps(data))
+    assert isinstance(build_selector(), RulesSelector)
+    data["reviewed"] = True
+    path.write_text(json.dumps(data))
+    client.app.state.selector = build_selector()
+    assert client.app.state.selector.status == "reviewed_tuned_cache"
+    def wrong():
+        body = {"task_id":task(client,version)["task_id"],"quantity":2}
+        return call(client,"POST","/teachback/attempts","patient",body).json()["data"]
+    first = wrong()
+    assert first["policy_mode"] == "tuned" and first["action"] == "help"
+    second = wrong()
+    assert second["policy_mode"] == "rules" and second["provider_fallback"]
+    assert second["variant_id"] == "quantity-first"

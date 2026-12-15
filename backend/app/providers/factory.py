@@ -16,4 +16,11 @@ def build_extractor():
 
 
 def build_selector():
+    path = os.environ.get("MEDIBRIDGE_REVIEWED_SELECTOR")
+    if path:
+        from .local_selector import reviewed_cache
+        try:
+            return reviewed_cache(path)
+        except (OSError, ValueError):
+            pass
     return RulesSelector()

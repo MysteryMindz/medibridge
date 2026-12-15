@@ -17,6 +17,8 @@ class SelectionContext(Model):
     language: str = "ta"
     attempts: list[dict] = Field(default_factory=list)
     allowed_variant_ids: list[str]
+    error: str | None = None
+    clip_hashes: dict[str, str] = Field(default_factory=dict)
 
 
 class SelectionDecision(Model):

@@ -1,5 +1,6 @@
 """Server authority for tasks/attempts; C plugs in communication selection."""
 import asyncio
+from ..providers.local_selector import observe
 import json
 import secrets
 from fastapi import APIRouter, Depends, Request
@@ -85,7 +86,9 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
             if choices is None or body.quantity is not None or body.choice_id is not None or len(set(choices))!=len(choices) or not set(choices)<={o["choice_id"] for o in public["options"]}: raise Failure("INVALID_REQUEST",422)
             correct=set(choices)==set(expected["choice_ids"])
         seen={p.get("variant_id") for p in prior}
-        variants=db.execute("SELECT v.id,v.audio FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.dimension=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who["patient_id"],task["version"],task["item"],task["dimension"],public["language"]))
+        variants=db.execute("SELECT v.id,v.audio,a.hash FROM variants v JOIN assets a ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav' WHERE v.patient=? AND v.version=? AND v.item=? AND v.dimension=? AND v.language=? AND v.approved=1 ORDER BY v.id",(who["patient_id"],task["version"],task["item"],task["dimension"],public["language"]))
+        variants=list(variants)
+        hashes={row["id"]:row["hash"] for row in variants}
         clips={row["id"]:row["audio"] for row in variants if row["id"] not in seen}
         allowed=list(clips)
         # Prefer a reviewed explanation the initial plan did not offer.
@@ -98,7 +101,8 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         selector=request.app.state.selector
         if selector is not None:
             try:
-                context=SelectionContext(version_id=task["version"],item_id=task["item"],dimension=task["dimension"],language=public.get("language","ta"),attempts=prior+[{"correct":False}],allowed_variant_ids=allowed)
+                context=SelectionContext(version_id=task["version"],item_id=task["item"],dimension=task["dimension"],language=public.get("language","ta"),attempts=prior+[{"correct":False}],allowed_variant_ids=allowed,
+                                         error=observe(body,public,expected),clip_hashes=hashes)
                 selected=SelectionDecision.model_validate(await asyncio.wait_for(selector.select(context),timeout=2))
                 if selected.variant_id is not None and selected.variant_id not in clips: raise ValueError("disallowed variant")
                 decision,mode=selected.variant_id,selected.mode
@@ -123,8 +127,8 @@ async def attempt(body: AttemptInput, request: Request, who=Depends(identity)):
         if decision and not db.execute("""SELECT 1 FROM variants v JOIN assets a
             ON a.id=v.audio AND a.patient=v.patient AND a.mime='audio/wav'
             WHERE v.id=? AND v.patient=? AND v.version=? AND v.approved=1
-            AND v.item=? AND v.dimension=? AND v.language=? AND v.audio=?""",
-            (decision,who["patient_id"],task["version"],task["item"],task["dimension"],public["language"],clips[decision])).fetchone():
+            AND v.item=? AND v.dimension=? AND v.language=? AND v.audio=? AND a.hash=?""",
+            (decision,who["patient_id"],task["version"],task["item"],task["dimension"],public["language"],clips[decision],hashes[decision])).fetchone():
             data.update(action="help",variant_id=None,policy_mode="rules",provider_fallback=True)
         db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?,?,?)",(body.task_id,who["patient_id"],task["version"],task["item"],task["dimension"],submitted,pack(data),now(request).isoformat()))
         event(db,who,"TEACHBACK_PASSED" if correct else "TEACHBACK_ERROR",body.task_id,now(request))

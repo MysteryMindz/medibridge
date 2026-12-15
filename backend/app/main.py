@@ -90,7 +90,7 @@ def create_runtime_app(database_path=None, sessions=None, clock=None):
         database_path, sessions, clock, extractor, selector,
         provider_status={
             "provider_mode": "gemini_configured" if extractor else "manual",
-            "selector_mode": "rules",
+            "selector_mode": getattr(selector, "status", "rules"),
             "live_provider_verified": False,
         },
     )

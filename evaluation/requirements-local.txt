@@ -1,0 +1,7 @@
+# Optional inference environment only. Keep separate from the FastAPI venv.
+torch==2.15.0
+transformers==5.27.1
+peft==0.22.0
+safetensors
+numpy
+zstandard
