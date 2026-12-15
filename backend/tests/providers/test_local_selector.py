@@ -54,3 +54,25 @@ def test_request_export_omits_internal_ids():
     assert len(prompts) == 15
     assert all("private" not in p and "hash" not in p for p in prompts.values())
     assert not asyncio.run(prepare(rows,clips[:1]))
+
+
+def test_offline_review_rejects_changed_used_and_missing_choices():
+    from evaluation.review_cues import accept, index
+    import hashlib
+    prompt = PROMPT + json.dumps(dict(candidates=[{"id":"v0"},{"id":"v1"}],used=["v1"],failures=2))
+    key = hashlib.sha256(prompt.encode()).hexdigest()
+    prompts = {key:prompt}
+    assert accept(prompts,{key:"v0"},{key:"v0"}) == {key:"v0"}
+    for suffix in ("\n","\r\n"):
+        assert accept(prompts,{key:"v0"+suffix},{key:"v0"}) == {key:"v0"}
+    for invalid in ("v0 extra","v0\n\n"," v0","v0\nHELP","v0 "):
+        assert accept(prompts,{key:invalid},{key:"v0"}) == {}
+    assert accept(prompts,{key:"v0"},{key:"SKIP"}) == {}
+    assert accept(prompts,{key:"HELP"},{key:"HELP"}) == {key:"HELP"}
+    for choices in [{}, {key:"v1"}, {key:""}]:
+        with pytest.raises(ValueError):
+            accept(prompts,{key:"v1"},choices)
+    with pytest.raises(ValueError):
+        accept({key:prompt+" "},{key:"HELP"},{key:"HELP"})
+    with pytest.raises(ValueError):
+        index([{"prompt_sha256":key,"output":"HELP"}]*2,"output")
