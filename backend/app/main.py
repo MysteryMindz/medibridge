@@ -70,6 +70,10 @@ def create_app(database_path=None, sessions=None, clock=None, extractor=None, se
     frontend = root/"frontend"/"dist"
     if (frontend/"index.html").exists():
         app.mount("/assets", StaticFiles(directory=frontend/"assets"), name="frontend-assets")
+        @app.get("/sw.js", include_in_schema=False)
+        def service_worker():
+            return FileResponse(frontend/"sw.js", media_type="text/javascript")
+
         @app.get("/", include_in_schema=False)
         @app.get("/reviewer", include_in_schema=False)
         @app.get("/patient", include_in_schema=False)
