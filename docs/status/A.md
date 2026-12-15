@@ -104,3 +104,5 @@ Integrated experience 9aa90e0. Approved form now controls the wordless quantity,
 Recovery branch adds device-specific disconnect and sanitized provider feedback. Backend 125 passed, TypeScript build and Chromium two-package journey with disconnect, re-pair and reviewer revoke passed. Categorized Gemini failures exercised with mocked responses only.
 
 Recovery follow-up. Removed written language names and the lettered translation mark from patient controls. Spoken names and screen-reader labels remain. Chromium checked both open language menus for visible letters and numbers at 390 px, then exercised the two-package flow. An isolated offline database restore played reviewed English and Tamil clips to completion and passed wrong-tag rejection through caregiver reporting. A real-time local check rejected an expired three-minute invitation and accepted a new one.
+
+Integrated teammate Gemini retry branch 14da51b and added foreground patient reminders. Backend 127 passed. Frontend built and Chromium checked opt-in, visual reminder and dismissal using a simulated scheduled minute and response. Real device sound and live Gemini fallback remain unverified.

@@ -88,6 +88,26 @@ try {
     await button('Choose audio language: '+after).waitFor();
     await wordless();
   }
+  // Exercise the foreground bell with a simulated scheduled minute and server reply.
+  const slot=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(new Date())+'T08:00';
+  await patient.clock.setFixedTime(new Date(slot+':00+05:30'));
+  const endpoint='**/api/v1/patient/reminder?*';
+  let reminders=0;
+  await patient.route(endpoint,route=>{
+    reminders++;
+    return route.fulfill({json:{data:{slot}}});
+  });
+  const bell=button('Schedule reminders while open');
+  assert.equal(await bell.getAttribute('aria-pressed'),'false');
+  await bell.click();
+  await button('Dismiss plan reminder').waitFor();
+  await wordless();
+  await button('Dismiss plan reminder').click();
+  await bell.click();
+  assert.equal(await bell.getAttribute('aria-pressed'),'false');
+  assert.equal(reminders,1);
+  await patient.unroute(endpoint);
+  await patient.clock.setFixedTime(new Date());
   const replay=await context.newPage();
   const denied=replay.waitForResponse(r=>r.url().endsWith('/patient/redeem'));
   await replay.goto(link);

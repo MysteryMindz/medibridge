@@ -4,6 +4,7 @@ import json
 import re
 import secrets
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Header, Request
 from ..core.responses import Reply, DraftView, PlanView, PatientPlanView, BindingView, ValidationView, ReportView
 from ..core.review_models import Language
@@ -182,6 +183,26 @@ def approve(draft_id: str, body: Approval, request: Request, who=Depends(identit
         db.execute('UPDATE drafts SET approved=1 WHERE id=?',(draft_id,))
         event(db,who,'PLAN_APPROVED',version,now(request))
         return result(request,plan)
+
+
+@router.get('/patient/reminder', response_model=Envelope)
+def reminder(request: Request, version_id: str, who=Depends(identity)):
+    """Return a generic review cue only during an unreported scheduled minute."""
+    require(who, 'patient')
+    with request.app.state.database.transaction() as db:
+        plan = current(db, who, version_id)
+        local = now(request).astimezone(ZoneInfo(plan['timezone']))
+        day, hour = local.date().isoformat(), local.strftime('%H:%M')
+        slot = f'{day}T{hour}'
+        for item in plan['items']:
+            if not (item['start_date'] <= day <= item['end_date'] and hour in item['times']):
+                continue
+            if not db.execute(
+                'SELECT 1 FROM reports WHERE patient=? AND version=? AND item=? AND occurrence=?',
+                (who['patient_id'], version_id, item['item_id'], slot),
+            ).fetchone():
+                return result(request, {'slot': slot})
+        return result(request, {'slot': None})
 
 
 @router.get('/patient/plan', response_model=Reply[PatientPlanView])

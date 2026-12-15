@@ -1,4 +1,5 @@
 import { PracticePicture, ScanPicture, AskPerson } from './ActionPictures';
+import { ScheduleBell } from './ScheduleBell';
 import { Mark } from '../app/Landing';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../app/api';
@@ -815,6 +816,9 @@ function PatientSession({ initial }: { initial?: string }) {
     <main className="patient" aria-label="Fictional medication plan demonstration">
       <header>
         <Mark />
+        {plan && !ambiguous && !referenceOnly && !printing && (
+          <ScheduleBell key={plan.version_id} plan={plan} token={token} reported={signal==='reported'} />
+        )}
         {plan && !ambiguous && !referenceOnly && helpButton}
         {token && (
           <details
