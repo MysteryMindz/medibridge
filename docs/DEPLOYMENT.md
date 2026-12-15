@@ -17,7 +17,7 @@ Both servers bind to loopback. Stop with Ctrl+C. The launcher stops its child pr
 3. python scripts/serve.py
 4. Open http://127.0.0.1:8000/reviewer.
 
-The server exposes the built frontend and API together. Patient/caregiver UI still needs B; their route slots must not be presented as finished. The API is available for B/C integration independently.
+The server exposes the built frontend and API together. The patient and caregiver routes are /patient and /caregiver. For hosted operation follow the dedicated Render section below.
 
 For an authorized networked demo, use an HTTPS reverse proxy and one persistent backend instance. Configure MEDIBRIDGE_DATA_DIR in the process environment to an absolute private persistent directory, run setup there, and keep sessions.json private. Do not deploy this SQLite app on an ephemeral filesystem or scale it to multiple independent instances. Current setup supports one fictional patient per local generated set of credentials. It is not a patient-registration product.
 
@@ -60,3 +60,35 @@ not expose upstream exception text. A successful extraction is still unapproved.
 Physical-phone camera permission requires testing the intended secure origin.
 A laptop's HTTP LAN address is not the phone's localhost exception. No phone,
 Tamil review, provider account, or hosted deployment was verified by these tests.
+
+## Render web service for a fictional demonstration
+
+No deployment is performed by committing these files. Public launch and any paid resources need explicit approval. Use a single service for the UI and API, with one process and one instance. Leave auto-deploy off during rehearsal.
+
+| Setting | Value |
+| --- | --- |
+| Repository and branch | MysteryMindz/medibridge, feature/platform-final |
+| Runtime | Python 3 |
+| Root directory | Leave empty |
+| Build command | npm ci && npm run build && python -m pip install -r requirements.txt |
+| Start command | python scripts/render_start.py |
+| Health check | /api/v1/health |
+| NODE_VERSION | 24 |
+| PYTHON_VERSION | 3.12.12 |
+
+Configure three separate server environment secrets. Generate a different random secret of 32 to 256 printable ASCII characters without spaces for each. Use a password manager or the dashboard generator if available. Never prefix secrets with VITE_. Do not share values in chat, URLs, recordings or git.
+
+- MEDIBRIDGE_REVIEWER_TOKEN
+- MEDIBRIDGE_CAREGIVER_TOKEN
+- MEDIBRIDGE_PATIENT_TOKEN
+
+Use the matching value in the relevant role screen. The patient can use a reviewer-issued one-time access QR instead. No credentials are written to disk. Do not run scripts/setup.py on the host. No provider keys are needed for manual review.
+
+Choose exactly one storage mode.
+
+1. Free disposable rehearsal only. Set MEDIBRIDGE_EPHEMERAL_DEMO=1 and leave MEDIBRIDGE_DATA_DIR unset. There is no persistence guarantee. Spin-down, restart or redeploy can remove all plans, labels, audio and reports. Be prepared to repeat approval and enrollment and discard previous labels. Do not use this as the sole judging backup.
+2. Persistent rehearsal after spending approval. Attach a persistent disk at /var/data on one paid instance. Set MEDIBRIDGE_DATA_DIR=/var/data/medibridge and omit MEDIBRIDGE_EPHEMERAL_DEMO. Verify the disk is attached in the dashboard. Only files under the mount persist. Back up before changes.
+
+Every restart invalidates in-memory invites and temporary patient grants in both modes. The launcher neither seeds nor clears records. On a new database connect the reviewer, load a fictional example, check dates, save and explicitly approve the plan, enroll packages, then create the patient access QR. Check health, camera and audio on the real phone over HTTPS. Keep the laptop rehearsal available. Never use real records.
+
+See [Render disks](https://render.com/docs/disks), [free service limitations](https://render.com/docs/free), and [environment variables](https://render.com/docs/configure-environment-variables).
