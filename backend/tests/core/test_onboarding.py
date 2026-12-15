@@ -178,3 +178,30 @@ def test_pharmacist_sign_in_switch_logout_and_expiry(demo):
     for _ in range(5):
         assert login("wrong").status_code == 401
     assert login(password).status_code == 429
+
+
+def test_disconnect_forgets_only_this_phone(demo):
+    client, clock = demo
+    client.base_url = "https://testserver"
+    version = approve(client, draft(client)).json()["data"]["version_id"]
+    headers = {"X-MB-Return": "1"}
+    url = "/api/v1/patient/disconnect"
+    def pair():
+        invite = call(client, "POST", "/reviewer/invites", "reviewer",
+                      {"version_id": version, "personal": True})
+        return redeem(client, invite.json()["data"]["token"]).json()["data"]["credential"]
+    other = pair()
+    client.cookies.clear()
+    first = pair()
+    resumed = client.post("/api/v1/patient/resume", headers=headers).json()["data"]["credential"]
+    assert client.post(url, headers={**headers, "Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert call(client, "GET", "/patient/plan", first).is_success
+    assert client.post(url, headers=headers).is_success
+    assert not client.cookies
+    for credential in (first, resumed):
+        assert call(client, "GET", "/patient/plan", credential).status_code == 401
+    assert call(client, "GET", "/patient/plan", other).is_success
+    pair()
+    clock[0] += timedelta(minutes=31)
+    assert client.post(url, headers=headers).is_success
+    assert client.post("/api/v1/patient/resume", headers=headers).status_code == 401

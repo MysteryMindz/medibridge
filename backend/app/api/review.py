@@ -12,6 +12,7 @@ from PIL import Image, UnidentifiedImageError
 from ..core.models import Envelope, DraftInput, Item, Revoke
 from ..core.review_models import SourceDraft, SourceExtraction, VariantInput, HelpInput, ResolveHelp
 from ..core.ports import ExtractionResult
+from ..providers.gemini import GeminiFailure
 from .workflow import identity, require, scoped, current, item_in, result, event, now, pack, Failure
 
 router = APIRouter(prefix="/api/v1")
@@ -117,6 +118,16 @@ async def extract(draft_id: str, body: SourceExtraction, request: Request, who=D
         candidate=ExtractionResult.model_validate(extracted)
     except TimeoutError:
         raise Failure("EXTRACTION_TIMEOUT",503) from None
+    except GeminiFailure as exc:
+        reasons = {
+            "quota": "The provider rate or quota limit was reached.",
+            "service": "The provider returned a server error.",
+            "configuration": "Check the configured model and provider access.",
+            "request": "The provider rejected this request.",
+            "network": "The provider connection failed.",
+            "output": "The provider response could not be validated.",
+        }
+        raise Failure("PROVIDER_UNAVAILABLE", 503, [reasons[exc.category]]) from None
     except Exception:
         raise Failure("PROVIDER_UNAVAILABLE",503)
     with request.app.state.database.transaction() as db:

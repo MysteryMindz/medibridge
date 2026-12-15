@@ -1247,6 +1247,23 @@
         }
       }
     },
+    "/api/v1/patient/disconnect": {
+      "post": {
+        "summary": "Disconnect",
+        "description": "Forget only this browser. Also works when its short session expired.",
+        "operationId": "disconnect_api_v1_patient_disconnect_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patient/resume": {
       "post": {
         "summary": "Resume",

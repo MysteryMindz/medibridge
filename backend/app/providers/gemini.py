@@ -20,6 +20,14 @@ Only fixed oral-solid regimens are supported. Flag ambiguous/unsupported content
 Return exactly the requested JSON. Nothing you return is approval or advice."""
 
 
+class GeminiFailure(ProviderUnavailable):
+    """Only a fixed category can reach the reviewer, never provider data."""
+
+    def __init__(self, category):
+        super().__init__("Gemini extraction unavailable; use manual review")
+        self.category = category
+
+
 class ExtractionTimeout(ProviderUnavailable, TimeoutError):
     pass
 
@@ -96,4 +104,12 @@ class GeminiExtractor:
             if isinstance(exc, httpx.HTTPStatusError):
                 category = f"HTTP_{exc.response.status_code}"
             logging.getLogger(__name__).warning("Gemini draft unavailable (%s)", category)
-            raise ProviderUnavailable("Gemini extraction unavailable; use manual review") from None
+            if isinstance(exc, httpx.HTTPStatusError):
+                status = exc.response.status_code
+                reason = ("quota" if status == 429 else "service" if status >= 500
+                          else "configuration" if status in (401, 403, 404) else "request")
+            elif isinstance(exc, httpx.HTTPError):
+                reason = "network"
+            else:
+                reason = "output"
+            raise GeminiFailure(reason) from None

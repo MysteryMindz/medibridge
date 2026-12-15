@@ -83,9 +83,28 @@ function PatientSession({ initial }: { initial?: string }) {
     else void resumePlan();
   }, [initial]);
 
+  // Keep only a pending sign-out flag if the phone goes offline mid-request.
+  async function disconnect(auth = '') {
+    try { localStorage.setItem('mb:disconnect', '1'); } catch { /* storage disabled */ }
+    const response = await fetch('/api/v1/patient/disconnect', {
+      method:'POST', headers:{'X-MB-Return':'1', ...(auth ? {Authorization:'Bearer '+auth} : {})},
+      cache:'no-store', redirect:'error', keepalive:true,
+    });
+    if (!response.ok) throw Error('DISCONNECT_FAILED');
+    try { localStorage.removeItem('mb:disconnect'); } catch { /* storage disabled */ }
+  }
+
+  async function finishDisconnect() {
+    let pending = false;
+    try { pending = localStorage.getItem('mb:disconnect') === '1'; } catch { /* storage disabled */ }
+    if (pending) await disconnect();
+    return pending;
+  }
+
   async function resumePlan() {
     setJoining(true);
     try {
+      if (await finishDisconnect()) return;
       const response = await fetch('/api/v1/patient/resume', {
         method:'POST', headers:{'X-MB-Return':'1'}, cache:'no-store', redirect:'error',
       });
@@ -445,6 +464,7 @@ function PatientSession({ initial }: { initial?: string }) {
     try {
       await perform(async () => {
         if (!invite || !/^[A-Za-z0-9_-]{43}$/.test(invite)) throw Error('INVALID_INVITE');
+        await finishDisconnect();
         const response = await fetch('/api/v1/patient/redeem', {
           method: 'POST', headers: {'Content-Type':'application/json'},
           body: JSON.stringify({token:invite}), cache:'no-store', redirect:'error',
@@ -883,6 +903,8 @@ function PatientSession({ initial }: { initial?: string }) {
                 aria-label="End session"
                 disabled={busy}
                 onClick={() => {
+                  setJoining(true);
+                  void disconnect(token).catch(()=>setSignal('error')).finally(()=>setJoining(false));
                   reference.current.clear();
                   reset();
                   locked.current = false;
