@@ -1,3 +1,11 @@
+# MediBridge
+
+**A healthcare accessibility prototype that lets a reviewer approve fictional medication instructions, guides patients through wordless teach-back, verifies enrolled package association and separates self-reports from caregiver evidence.**
+
+[**Open demo**](https://medibridge-cpal.onrender.com/) · [Watch demo film](docs/demo/MediBridge-Demo.mp4) · [Judge access](#judge-access)
+
+> **Project status:** Fictional demo only; no clinical validation. A package association or self-report does not prove medication contents or ingestion.
+
 <p align="center">
   <img src="docs/demo/cover.svg" width="100%" alt="MediBridge — Which box? How much? When? A wordless way to practise a prescription." />
 </p>
@@ -14,13 +22,13 @@
   <a href="docs/CONTRACTS.md">API contracts</a>
 </p>
 
+![Illustrative MediBridge workflow: Approve: Reviewer checks plan → Practise: Wordless teach-back → Match: Enrolled package QR → Report: Separate self-report](docs/portfolio-flow.svg)
+
+<sub>Animated workflow illustration; not a recording or performance result.</sub>
+
 ## Judge access
 
-**[Open the pharmacist sign-in](https://medibridge-cpal.onrender.com/reviewer)** and use the two fields above **Sign in**. Leave *Reviewer credential* empty.
-
-| Pharmacist email | Password |
-| --- | --- |
-| `judge@medibridge.example` | `TryMediBridge` |
+**[Open the pharmacist sign-in](https://medibridge-cpal.onrender.com/reviewer)**. Use reviewer access provided privately by the maintainers, or run the local rehearsal below. Leave *Reviewer credential* empty when using the hosted demo account.
 
 Each sign-in opens a **fresh 30-minute fictional workspace**. Keep the reviewer tab open. Reloading or signing in again starts you over.
 
