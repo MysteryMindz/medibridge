@@ -1,10 +1,13 @@
 # MediBridge
 
-**A healthcare accessibility prototype that lets a reviewer approve fictional medication instructions, guides patients through wordless teach-back, verifies enrolled package association and separates self-reports from caregiver evidence.**
+How can a patient show they understand a prescription without reading a label? In this prototype, a reviewer approves a fictional plan and the patient practises using pictures and audio.
 
-[**Open demo**](https://medibridge-cpal.onrender.com/) · [Watch demo film](docs/demo/MediBridge-Demo.mp4) · [Judge access](#judge-access)
+[Run locally](#run-the-demo) · [AI services](#what-each-ai-service-does) · [Architecture](#architecture-and-connectivity)
 
 > **Project status:** Fictional demo only; no clinical validation. A package association or self-report does not prove medication contents or ingestion.
+
+**Watch for the handoff**  
+Follow one plan from pharmacist to patient to caregiver. Look for the difference between matching a package, demonstrating understanding and reporting a dose.
 
 <p align="center">
   <img src="docs/demo/cover.svg" width="100%" alt="MediBridge — Which box? How much? When? A wordless way to practise a prescription." />
